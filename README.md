@@ -1,65 +1,61 @@
 Built with **Claude Opus 5.6**.
 
-# TG Bot Client
+# Telegram Bot Client
 
-A browser client for Telegram bots. Paste a token from [@BotFather](https://t.me/BotFather) and use the bot like a normal Telegram app: a chat list on the left, conversations on the right, replies, media, inline keyboards, edits, deletes, and multiple saved bots.
+The **real Telegram Web A UI** ([Ajaxy/telegram-tt](https://github.com/Ajaxy/telegram-tt)), adapted so you can sign in with a **Telegram Bot Token** from [@BotFather](https://t.me/BotFather) — the same idea as [aiko-chan-ai/DiscordBotClient](https://github.com/aiko-chan-ai/DiscordBotClient), but for Telegram.
+
+Signing in uses Telegram's own MTProto method `auth.importBotAuthorization`, so once you are in, the actual Telegram Web client is running as your bot: the real sidebar, chat list, bubbles, inline keyboard buttons, context menus, media viewer, settings, themes, and animations — not a look-alike.
 
 ![Login screen](docs/login.png)
 ![Chat view](docs/chat.png)
 
-## Features
+> The chat screenshot is rendered by the app's `?preview=bot` sample-data mode (see [Preview mode](#preview-mode)); no Telegram account or bot token is embedded in this repository.
 
-- **Token login** — validates the token with `getMe`, shows the bot name and `@username`, and can remember the bot on this device. Saved bots can be switched from the sidebar or removed from the login screen.
-- **Webhook safety check** — calls `getWebhookInfo` after login. If a webhook is set, long polling is paused and a banner explains the conflict. The webhook is only removed when you click **Delete webhook & poll**.
-- **Long polling** — an abortable `getUpdates` loop with exponential backoff, `retry_after` support, and a stored update offset.
-- **Updates** — `message`, `edited_message`, `channel_post`, `edited_channel_post`, and `callback_query`.
-- **Local history** — chats, messages, drafts, and offsets are kept per bot in IndexedDB. Settings includes JSON export, import (merge or replace), and clear local data.
-- **Two-pane layout** — light and dark themes, a single pane with back navigation on small screens, chat search, and **Open by chat ID** (numeric ID, public `@username`, or `t.me` link) via `getChat`.
-- **Composer** — Enter to send, Shift+Enter for a new line, reply quotes, photo and document uploads, and drafts preserved per chat.
-- **Messages** — photos, documents, stickers, voice, audio, video, locations, contacts, reply quotes, inline keyboards, edited markers, and copy / edit / delete actions on the bot's own messages. Callback queries appear as "Button pressed" events.
+## Signing in
 
-## Getting started
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token (`123456789:AA...`).
+2. Create an application at [my.telegram.org/apps](https://my.telegram.org/apps) and copy its **API ID** and **API hash**. Telegram requires your own API credentials for bot sign-in over MTProto; the token alone is not enough.
+3. Open the app, paste the **Bot Token**, **API ID** and **API Hash**, and press **Next**.
 
-Requires Node.js 20 or newer.
+The API ID and API hash are kept only in your browser's local storage so the session keeps working after a reload. No server is involved, and nothing is sent anywhere except Telegram's own servers.
+
+## What works as a bot over MTProto
+
+- **Live updates** — messages sent to the bot arrive through Telegram's MTProto update stream and are stored locally in IndexedDB.
+- **Chats and history build up locally** — new messages bring their users and chats with them; the app then keeps them in the normal Telegram Web chat list and message view, with unread badges, order by last message, and persistence across reloads.
+- **Sending** — replies, edits, deletes and inline keyboard buttons work through the standard Telegram Web composer and message actions.
+- **Search** — the left-column search resolves an exact `@username` (or `t.me/...` link) with `contacts.resolveUsername` and matches chats and users already known locally, so you can open a chat by username.
+- **Settings, themes, appearance** — everything in Telegram Web's settings UI is the real upstream code.
+
+## Bot limits (honest notes)
+
+Telegram rejects user-only MTProto methods for bot sessions with `BOT_METHOD_INVALID`. This fork handles that without error popups:
+
+- No server-side dialog list (`messages.getDialogs`) and no server-side history (`messages.getHistory`) — the chat list and message history are what this browser has collected from updates, not the bot's entire past.
+- No global message search or contact search; only exact username resolution and local matches.
+- A bot can only message users who have interacted with it, exactly as Telegram's bot policy requires.
+
+## Preview mode
+
+Append `?preview=bot` to the URL (optionally with a chat hash, e.g. `?preview=bot#771001`) to render the signed-in chat UI with sample chats and messages. It does not start the API worker or connect to Telegram, and exists for screenshots and UI checks.
+
+## Development
+
+Requires Node.js 24.15+ (or 26) and npm.
 
 ```bash
-npm install
-npm run dev      # local dev server
-npm run build    # typecheck and build into dist/
-npm test         # unit tests (Vitest)
-npm run preview  # serve the production build
+npm ci
+npm run dev       # Vite dev server on http://localhost:1234
+npm run build     # production build into dist/
+npm test          # upstream Vitest suite
 ```
+
+`TELEGRAM_API_ID` / `TELEGRAM_API_HASH` are optional at build time: this fork ships a non-functional placeholder pair, and bot sign-in carries the user's own API ID and API hash at runtime (sent to `auth.importBotAuthorization`). If you also want the stock QR/phone flows, put your own credentials in `.env` (see `.env.example`).
 
 ## Deploying
 
-`.github/workflows/deploy.yml` runs the tests, builds the app, and publishes `dist/` to GitHub Pages on every push to `main`. Enable Pages with **GitHub Actions** as the source in the repository settings. The build uses relative asset paths, so it also works on any static host or subdirectory.
+`.github/workflows/deploy.yml` builds the app and publishes `dist/` to GitHub Pages on every push to `main`. In the repository settings, set **Pages → Source** to **GitHub Actions**. The build uses relative asset paths (`base: './'`), and the workflow sets `BASE_URL` to `https://<owner>.github.io/<repo>/` for the web manifest — adjust it if the repository is renamed.
 
-## Bot API limitations
+## Credits and license
 
-A bot token is not a user account. This client is honest about what the Bot API cannot do:
-
-- **No server-side history.** There is no Bot API method to fetch old messages. Only updates received while this client is running, plus what is stored in this browser, are shown.
-- **Bots cannot start private chats.** A bot only sees users who have pressed Start or messaged it first, and it can only open chats it has already interacted with.
-- **Webhooks and `getUpdates` conflict.** If the token has a webhook set, long polling cannot run. The client waits for you to delete the webhook — it never does that on its own.
-- **One poller per token.** If another tab, script, or bot client is calling `getUpdates` with the same token, Telegram returns a 409 conflict and the client shows a notice.
-- **Upload limits.** The Bot API accepts photos up to 10 MB and documents up to 50 MB. Larger files and albums are not supported.
-- **Inline keyboards are read-only here.** Callback buttons can only be pressed by the chat's user inside Telegram. The client renders them for reference and logs callback queries as events.
-- **Focused scope.** No in-chat message search, folders, pinned chats, or voice recording.
-
-## Privacy
-
-There is no backend. Every request goes directly from your browser to `https://api.telegram.org`.
-
-- The bot token is stored in this browser's `localStorage` only when **Remember this bot on this device** is checked.
-- Chats, messages, drafts, and the update offset live in this browser's IndexedDB.
-- Exported backups contain chats, messages, drafts, and offsets — never tokens.
-- Media URLs include the bot token because Telegram's file endpoint requires it in the URL.
-- Clearing site data or using **Clear local data** in Settings removes everything stored locally.
-
-## Tech
-
-Vite, React, TypeScript, IndexedDB, and Vitest, with self-hosted IBM Plex Sans and JetBrains Mono. No UI framework.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+This is a modified fork of **[telegram-tt](https://github.com/Ajaxy/telegram-tt)** (Telegram Web A) by Alexander Zinchuk and contributors, licensed under **GPL-3.0-or-later**. This fork's changes are the bot-token sign-in screen, runtime API credentials for `auth.importBotAuthorization`, bot-session tolerance for user-only MTProto methods, local chat creation from incoming updates, and the preview mode. The original `LICENSE` (GNU General Public License v3.0) is kept unchanged, and this project is distributed under the same license.
