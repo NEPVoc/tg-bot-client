@@ -1,0 +1,56 @@
+{
+  "name": "tg-bot-client-desktop",
+  "productName": "TG Bot Client",
+  "version": "1.0.0",
+  "description": "Windows desktop wrapper for TG Bot Client (Telegram Web A bot client).",
+  "author": "NEPVoc",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NEPVoc/tg-bot-client.git"
+  },
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.nepvoc.tgbotclient",
+    "productName": "TG Bot Client",
+    "artifactName": "TG-Bot-Client.exe",
+    "copyright": "Copyright © 2026 NEPVoc",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist",
+        "to": "web"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico"
+    },
+    "portable": {
+      "artifactName": "TG-Bot-Client.exe"
+    }
+  }
+}

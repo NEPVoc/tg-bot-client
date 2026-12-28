@@ -1,0 +1,80 @@
+name: Release Windows EXE
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to upload the Windows exe to
+        required: false
+        default: v1.0.0
+        type: string
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-win-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Build web app for the desktop shell
+        env:
+          APP_ENV: production
+          APP_TITLE: TG Bot Client
+          APP_NAME: TG Bot Client
+          BASE_URL: http://127.0.0.1/
+        run: npm run build
+
+      - name: Install Electron packaging dependencies
+        working-directory: electron
+        run: npm ci
+
+      - name: Build Windows portable EXE
+        working-directory: electron
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win portable --x64 --publish never
+
+      - name: Verify build outputs
+        shell: bash
+        run: |
+          test -f dist/index.html
+          test -f electron/release/TG-Bot-Client.exe
+          ls -lh electron/release/TG-Bot-Client.exe
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TG-Bot-Client-win-exe
+          path: electron/release/TG-Bot-Client.exe
+          if-no-files-found: error
+
+      - name: Publish to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --title "TG Bot Client $RELEASE_TAG" --generate-notes
+          fi
+          gh release upload "$RELEASE_TAG" electron/release/TG-Bot-Client.exe --clobber
