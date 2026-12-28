@@ -34,6 +34,8 @@ export function isBotPreview() {
 export function applyBotPreviewState() {
   const now = Math.floor(Date.now() / 1000);
   const tabId = getCurrentTabId();
+  const params = new URLSearchParams(window.location.search);
+  const isEmptyPreview = params.get('empty') === '1';
 
   const botUser: ApiUser = {
     id: BOT_USER_ID,
@@ -239,7 +241,7 @@ export function applyBotPreviewState() {
       ...global.chats,
       listIds: {
         ...global.chats.listIds,
-        active: [HANA_ID, DEV_ID, HIKING_CHAT_ID, WEATHER_CHAT_ID],
+        active: isEmptyPreview ? [] : [HANA_ID, DEV_ID, HIKING_CHAT_ID, WEATHER_CHAT_ID],
         archived: [],
       },
       isFullyLoaded: {

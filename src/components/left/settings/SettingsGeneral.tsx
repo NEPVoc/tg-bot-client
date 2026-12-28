@@ -9,6 +9,7 @@ import type { IRadioOption } from '../../ui/RadioGroup';
 import { SettingsScreens } from '../../../types';
 
 import { selectSharedSettings } from '../../../global/selectors/sharedState';
+import { isBotUi } from '../../../bot/session';
 import { IS_IOS } from '../../../util/browser/windowEnvironment';
 import { getSystemTheme } from '../../../util/systemTheme';
 
@@ -35,7 +36,9 @@ type StateProps =
     'timeFormat' |
     'theme' |
     'shouldUseSystemTheme'
-  )>;
+  )> & {
+  isBot?: boolean;
+};
 
 const SettingsGeneral = ({
   isActive,
@@ -44,6 +47,7 @@ const SettingsGeneral = ({
   timeFormat,
   theme,
   shouldUseSystemTheme,
+  isBot,
   onReset,
 }: OwnProps & StateProps) => {
   const {
@@ -125,7 +129,7 @@ const SettingsGeneral = ({
 
       <IslandTitle dir={lang.isRtl ? 'rtl' : undefined}>{lang('ColorTheme')}</IslandTitle>
       <Island>
-        <ChatThemesPicker />
+        {!isBot && <ChatThemesPicker />}
         <RadioGroup
           name="theme"
           options={appearanceThemeOptions}
@@ -173,6 +177,7 @@ export default memo(withGlobal<OwnProps>(
       timeFormat,
       theme,
       shouldUseSystemTheme,
+      isBot: isBotUi(global),
     };
   },
 )(SettingsGeneral));

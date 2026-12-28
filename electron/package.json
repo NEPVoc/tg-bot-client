@@ -13,7 +13,9 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable --x64 --publish never"
+    "dist": "electron-builder --win nsis zip --x64 --publish never",
+    "dist:nsis": "electron-builder --win nsis --x64 --publish never",
+    "dist:dir": "electron-builder --win dir --x64 --publish never"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -22,7 +24,7 @@
   "build": {
     "appId": "com.nepvoc.tgbotclient",
     "productName": "TG Bot Client",
-    "artifactName": "TG-Bot-Client.exe",
+    "artifactName": "TG-Bot-Client-${version}-${arch}.${ext}",
     "copyright": "Copyright © 2026 NEPVoc",
     "directories": {
       "output": "release"
@@ -41,7 +43,13 @@
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
           "arch": [
             "x64"
           ]
@@ -49,8 +57,17 @@
       ],
       "icon": "icon.ico"
     },
-    "portable": {
-      "artifactName": "TG-Bot-Client.exe"
+    "nsis": {
+      "artifactName": "TG-Bot-Client-Setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TG Bot Client",
+      "uninstallDisplayName": "TG Bot Client",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
     }
   }
 }

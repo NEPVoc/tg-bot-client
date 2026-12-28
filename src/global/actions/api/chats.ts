@@ -54,6 +54,7 @@ import { debounce, pause, throttle } from '../../../util/schedulers';
 import { getServerTime } from '../../../util/serverTime';
 import { extractCurrentThemeParams } from '../../../util/themeStyle';
 import { callApi } from '../../../api/gramjs';
+import { isBotUi } from '../../../bot/session';
 import {
   getIsSavedDialog,
   getUserFirstOrLastName,
@@ -283,6 +284,14 @@ addActionHandler('openChat', (global, actions, payload): ActionReturnType => {
   const chat = selectChat(global, id);
   const threadInfo = selectThreadInfo(global, id, MAIN_THREAD_ID);
   const chatReadState = selectThreadReadState(global, id, MAIN_THREAD_ID);
+
+  if (chat && isBotUi(global)) {
+    const botListType = chat.folderId === ARCHIVED_FOLDER_ID ? 'archived' : 'active';
+    if (!global.chats.listIds[botListType]?.includes(id)) {
+      // A chat opened from a username search joins the local bot chat list right away
+      setGlobal(addChatListIds(getGlobal(), botListType, [id]));
+    }
+  }
 
   if (chatReadState?.hasUnreadMark) {
     actions.markChatRead({ id });
@@ -598,6 +607,11 @@ addActionHandler('loadAllChats', async (global, actions, payload): Promise<void>
   const {
     listType, shouldReload, shouldKeepList, whenFirstBatchDone,
   } = payload;
+  if (isBotUi(global)) {
+    actions.sync();
+    whenFirstBatchDone?.();
+    return;
+  }
   // A reload takes over the current load, other calls leave it to finish
   if (!shouldReload && chatListLoadIds[listType]) return;
 
@@ -1477,6 +1491,21 @@ addActionHandler('toggleSavedDialogPinned', (global, actions, payload): ActionRe
 });
 
 addActionHandler('loadChatFolders', async (global): Promise<void> => {
+  if (isBotUi(global)) {
+    global = getGlobal();
+    global = {
+      ...global,
+      chatFolders: {
+        ...global.chatFolders,
+        byId: global.chatFolders.byId || {},
+        orderedIds: global.chatFolders.orderedIds?.length ? global.chatFolders.orderedIds : [ALL_FOLDER_ID],
+        areTagsEnabled: false,
+      },
+    };
+    setGlobal(global);
+    return;
+  }
+
   const chatFolders = await callApi('fetchChatFolders');
 
   if (chatFolders) {
@@ -4047,6 +4076,7 @@ async function loadChats(
   isFullDraftSync?: boolean,
   shouldIgnorePagination?: boolean,
 ) {
+  if (isBotUi(getGlobal())) return undefined;
   let global = getGlobal();
   const globalBeforeLoad = global;
   const loadId = chatListLoadIds[listType];

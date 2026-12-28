@@ -54,6 +54,11 @@ interface ApiCredentials {
 type AuthMethod = 'phoneNumber' | 'qrCode' | 'botToken';
 const DEFAULT_INITIAL_METHOD: AuthMethod = 'phoneNumber';
 let lastUsedMethod: AuthMethod = DEFAULT_INITIAL_METHOD;
+let lastAuthUser: Api.TypeUser | undefined;
+
+export function getLastAuthUser() {
+  return lastAuthUser;
+}
 
 export async function authFlow(
   client: TelegramClient,
@@ -72,6 +77,7 @@ export async function authFlow(
     me = await signInUserWithPreferredMethod(client, apiCredentials, authParams);
   }
 
+  lastAuthUser = me;
   client._log.info(`Signed in successfully as ${getDisplayName(me)}`);
 }
 

@@ -25,6 +25,7 @@ import { notifyAboutMessage } from '../../../util/notifications';
 import { onTickEnd } from '../../../util/schedulers';
 import { getServerTime } from '../../../util/serverTime';
 import { callApi } from '../../../api/gramjs';
+import { isBotUi } from '../../../bot/session';
 import {
   addPaidReaction,
   checkIfHasUnreadReactions,
@@ -441,6 +442,15 @@ addActionHandler('apiUpdate', (global, actions, update): ActionReturnType => {
       if (shouldRestoreChatInList && chat) {
         if (global.chats.listIds[chatListType]) {
           global = addChatListIds(global, chatListType, [chatId]);
+        } else if (isBotUi(global)) {
+          // The first incoming message can beat the bot sync state; start the local list with it
+          global = {
+            ...global,
+            chats: {
+              ...global.chats,
+              listIds: { ...global.chats.listIds, [chatListType]: [chatId] },
+            },
+          };
         }
       }
 

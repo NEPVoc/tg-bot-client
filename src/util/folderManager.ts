@@ -295,6 +295,10 @@ export function updateFolderManager(global: GlobalState) {
   const prevSavedFolderListIds = prevGlobal.savedFolderListIds;
 
   updateFolders(global, isAllFolderChanged, isArchivedFolderChanged, isSavedFolderChanged, areFoldersChanged);
+  // A main list that becomes empty still needs its ordered ids initialized, otherwise its chat list never leaves loading
+  if (isAllFolderChanged) affectedFolderIds.push(ALL_FOLDER_ID);
+  if (isArchivedFolderChanged) affectedFolderIds.push(ARCHIVED_FOLDER_ID);
+  if (isSavedFolderChanged) affectedFolderIds.push(SAVED_FOLDER_ID);
 
   affectedFolderIds = affectedFolderIds.concat(updateChats(
     global,

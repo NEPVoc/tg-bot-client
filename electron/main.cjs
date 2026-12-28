@@ -11,6 +11,10 @@ const LOOPBACK = '127.0.0.1';
 // across restarts. Falls back to a saved or ephemeral port only when it is taken.
 const DEFAULT_PORT = 47820;
 const WINDOW_BACKGROUND = '#181818';
+const LOG_FILE_NAME = 'app.log';
+const LOG_MAX_BYTES = 2 * 1024 * 1024;
+const LOG_MAX_FILES = 3;
+const LEGACY_USER_DATA_NAME = 'TG-Bot-Client';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -242,6 +246,153 @@ function resolveWebRoot(app) {
   return path.join(__dirname, '..', 'dist');
 }
 
+// An unpacked ZIP stays in its own folder next to `portable.txt` (and has no uninstaller),
+// while the NSIS installer keeps data in %AppData%\TG Bot Client.
+function resolveLaunchPaths({ isPackaged, execPath, appDataDir, env = process.env, resourcesPath }) {
+  const exeDir = isPackaged && execPath ? path.dirname(execPath) : (resourcesPath ? path.dirname(resourcesPath) : undefined);
+
+  if (!isPackaged || !exeDir) {
+    const root = exeDir || path.join(__dirname, '..');
+    return {
+      isPortable: false,
+      mode: 'development',
+      exeDir: root,
+      dataDir: undefined,
+      logDir: undefined,
+    };
+  }
+
+  const portableDir = env.PORTABLE_EXECUTABLE_DIR && env.PORTABLE_EXECUTABLE_DIR.trim()
+    ? path.resolve(env.PORTABLE_EXECUTABLE_DIR)
+    : undefined;
+  const portableMarker = path.join(exeDir, 'portable.txt');
+  let hasUninstaller = false;
+  try {
+    hasUninstaller = fs.readdirSync(exeDir).some((name) => /^Uninstall.*\.exe$/i.test(name));
+  } catch {
+    // An unreadable folder cannot be a standard install directory
+  }
+  const isInstallLocation = /[\\/]Programs[\\/]TG Bot Client$/i.test(exeDir)
+    || /Program Files/i.test(exeDir);
+  const isPortable = Boolean(portableDir)
+    || fs.existsSync(portableMarker)
+    || (!hasUninstaller && !isInstallLocation);
+  const baseDir = portableDir || exeDir;
+
+  if (isPortable) {
+    return {
+      isPortable: true,
+      mode: 'portable',
+      exeDir: baseDir,
+      dataDir: path.join(baseDir, 'data'),
+      logDir: path.join(baseDir, 'logs'),
+    };
+  }
+
+  const dataDir = path.join(appDataDir, APP_TITLE);
+  return {
+    isPortable: false,
+    mode: 'installed',
+    exeDir,
+    dataDir,
+    logDir: path.join(dataDir, 'logs'),
+  };
+}
+
+function migrateLegacyUserData(appDataDir, dataDir, log) {
+  if (!appDataDir || !dataDir) return;
+  const legacyDir = path.join(appDataDir, LEGACY_USER_DATA_NAME);
+  if (path.resolve(legacyDir) === path.resolve(dataDir)) return;
+  try {
+    if (fs.existsSync(dataDir) && fs.readdirSync(dataDir).length > 0) return;
+    if (!fs.existsSync(legacyDir)) return;
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.cpSync(legacyDir, dataDir, { recursive: true, force: false, errorOnExist: false });
+    log?.('info', 'Migrated user data from the legacy folder', { legacyDir, dataDir });
+  } catch (error) {
+    log?.('warn', 'Could not migrate legacy user data', { message: error.message });
+  }
+}
+
+function redactSecrets(input) {
+  let text = String(input ?? '');
+  // Bot tokens look like 123456789:AAH...
+  text = text.replace(/\b\d{5,}:[A-Za-z0-9_-]{25,}\b/g, '[REDACTED_BOT_TOKEN]');
+  // Secret-named fields in text or JSON
+  text = text.replace(
+    /((?:^|[\s,{(])["']?(?:token|api_?hash|api_?id|password|passcode|auth_?key|session)[^:=]{0,20}["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;}\]]+)/gi,
+    '$1[REDACTED]',
+  );
+  return text;
+}
+
+function createLogger(logDir) {
+  let dir = logDir;
+  let filePath = dir ? path.join(dir, LOG_FILE_NAME) : undefined;
+
+  function ensureDir() {
+    if (!dir || !filePath) return false;
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function rotateIfNeeded() {
+    try {
+      const stat = fs.statSync(filePath);
+      if (stat.size < LOG_MAX_BYTES) return;
+      for (let i = LOG_MAX_FILES; i >= 1; i -= 1) {
+        const from = i === 1 ? filePath : `${filePath}.${i - 1}`;
+        const to = `${filePath}.${i}`;
+        if (fs.existsSync(from)) {
+          if (i === LOG_MAX_FILES) fs.rmSync(to, { force: true });
+          fs.renameSync(from, to);
+        }
+      }
+    } catch {
+      // A missing file needs no rotation
+    }
+  }
+
+  function format(level, message, meta) {
+    const safeLevel = String(level || 'info').toLowerCase().slice(0, 16);
+    const safeMessage = redactSecrets(message).slice(0, 4000);
+    let suffix = '';
+    if (meta !== undefined) {
+      try {
+        const serialized = typeof meta === 'string' ? meta : JSON.stringify(meta);
+        suffix = ` ${redactSecrets(serialized).slice(0, 4000)}`;
+      } catch {
+        suffix = ' [unserializable]';
+      }
+    }
+    return `${new Date().toISOString()} [${safeLevel}] ${safeMessage}${suffix}\n`;
+  }
+
+  function log(level, message, meta) {
+    const line = format(level, message, meta);
+    if (!ensureDir()) return;
+    try {
+      rotateIfNeeded();
+      fs.appendFileSync(filePath, line, 'utf8');
+    } catch {
+      // Logging must never break the app
+    }
+  }
+
+  return {
+    log,
+    info: (message, meta) => log('info', message, meta),
+    warn: (message, meta) => log('warn', message, meta),
+    error: (message, meta) => log('error', message, meta),
+    getPath: () => filePath,
+    close: () => {},
+  };
+}
+
 function registerPermissions(ses) {
   const allowed = new Set([
     'notifications',
@@ -256,8 +407,8 @@ function registerPermissions(ses) {
   ses.setPermissionCheckHandler((_webContents, permission) => allowed.has(permission));
 }
 
-function createMainWindow(electron, origin) {
-  const { BrowserWindow, Menu, app, shell } = electron;
+function createMainWindow(electron, origin, appInfo, logger) {
+  const { BrowserWindow, Menu, app, shell, ipcMain } = electron;
 
   const win = new BrowserWindow({
     title: APP_TITLE,
@@ -273,12 +424,16 @@ function createMainWindow(electron, origin) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: true,
     },
   });
 
   Menu.setApplicationMenu(null);
   win.setMenuBarVisibility(false);
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => {
+    logger.log('info', 'Window ready to show');
+    win.show();
+  });
   win.on('page-title-updated', (event) => event.preventDefault());
 
   const isLocalUrl = (url) => url === origin
@@ -319,19 +474,121 @@ function createMainWindow(electron, origin) {
     });
   }
 
+  win.webContents.on('render-process-gone', (_event, details) => {
+    logger.log('error', 'Renderer process gone', details);
+  });
+  win.webContents.on('unresponsive', () => {
+    logger.log('warn', 'Window became unresponsive');
+  });
+  win.webContents.on('console-message', (...args) => {
+    // Electron 35+ passes a details object, older versions pass positional arguments
+    const details = args.length === 2 && args[1] && typeof args[1] === 'object' ? args[1] : undefined;
+    const level = details ? details.level : args[1];
+    const message = details ? details.message : args[2];
+    const line = details ? details.lineNumber : args[3];
+    const sourceId = details ? details.sourceId : args[4];
+    const severity = typeof level === 'string' ? level : Number(level);
+    const isError = severity === 'error' || severity === 'warning' || Number(severity) >= 2;
+    if (!isError) return;
+    logger.log('renderer', message, { level: severity, sourceId, line });
+  });
+
+  // Give the renderer a moment to flush IndexedDB before the window goes away
+  let allowClose = false;
+  let isFlushWaiting = false;
+  win.on('close', (event) => {
+    try {
+      win.webContents.session.flushStorageData();
+    } catch {
+      // Ignore flush errors on teardown
+    }
+    if (allowClose || win.webContents.isDestroyed()) return;
+    if (!isFlushWaiting) {
+      event.preventDefault();
+      isFlushWaiting = true;
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timeout);
+        ipcMain.removeListener('app:flush-done', finish);
+        allowClose = true;
+        if (!win.isDestroyed()) win.close();
+      };
+      const timeout = setTimeout(finish, 600);
+      ipcMain.once('app:flush-done', finish);
+      try {
+        win.webContents.send('app:flush-request');
+      } catch {
+        finish();
+      }
+    }
+  });
+
+  // Renderer -> main log bridge and app info
+  ipcMain.removeAllListeners('app:log');
+  ipcMain.on('app:log', (_event, payload) => {
+    if (!payload || typeof payload !== 'object') return;
+    logger.log(payload.level || 'info', payload.message, payload.meta);
+  });
+  ipcMain.removeHandler('app:info');
+  ipcMain.handle('app:info', () => appInfo);
+
   win.loadURL(`${origin}/`);
   return win;
 }
 
 function startApp() {
   const electron = require('electron');
-  const { app, dialog, session } = electron;
+  const { app, dialog, session, ipcMain } = electron;
 
   app.setName(APP_TITLE);
-  app.setPath('userData', path.join(app.getPath('appData'), 'TG-Bot-Client'));
   app.setAppUserModelId(APP_ID);
 
+  const launch = resolveLaunchPaths({
+    isPackaged: app.isPackaged,
+    execPath: process.execPath,
+    appDataDir: app.getPath('appData'),
+  });
+
+  // Portable: <exeDir>/data sits next to the executable; Installed: %AppData%/TG Bot Client
+  const dataDir = launch.dataDir || path.join(app.getPath('appData'), APP_TITLE);
+  const logDir = launch.logDir || path.join(dataDir, 'logs');
+  const logger = createLogger(logDir);
+  process.on('uncaughtException', (error) => {
+    logger.log('error', 'Uncaught exception', { message: error?.message, stack: error?.stack });
+  });
+  process.on('unhandledRejection', (reason) => {
+    logger.log('error', 'Unhandled rejection', {
+      message: reason instanceof Error ? reason.message : String(reason),
+      stack: reason instanceof Error ? reason.stack : undefined,
+    });
+  });
+
+  if (launch.isPortable) {
+    migrateLegacyUserData(undefined, dataDir, logger);
+  } else {
+    migrateLegacyUserData(app.getPath('appData'), dataDir, logger);
+  }
+
+  app.setPath('userData', dataDir);
+  try {
+    fs.mkdirSync(dataDir, { recursive: true });
+  } catch {
+    // The directory is created on demand by Chromium as well
+  }
+
+  logger.log('info', 'Starting app', {
+    mode: launch.mode,
+    version: app.getVersion(),
+    electron: process.versions.electron,
+    exeDir: launch.exeDir,
+    dataDir,
+    logDir,
+  });
+
   if (!app.requestSingleInstanceLock()) {
+    logger.log('info', 'Another instance is already running; exiting');
     app.quit();
     return;
   }
@@ -340,9 +597,26 @@ function startApp() {
   let server = null;
   let origin = null;
   let shuttingDown = false;
+  let isQuitting = false;
+
+  app.on('before-quit', () => {
+    isQuitting = true;
+    try {
+      session.defaultSession.flushStorageData();
+    } catch {
+      // Ignore flush errors
+    }
+  });
 
   const createWindow = () => {
-    mainWindow = createMainWindow(electron, origin);
+    mainWindow = createMainWindow(electron, origin, {
+      isPortable: launch.isPortable,
+      mode: launch.mode,
+      dataDir,
+      logDir,
+      exeDir: launch.exeDir,
+      version: app.getVersion(),
+    }, logger);
     mainWindow.on('closed', () => {
       mainWindow = null;
     });
@@ -355,20 +629,26 @@ function startApp() {
     mainWindow.focus();
   });
 
+  app.on('child-process-gone', (_event, details) => {
+    logger.log('warn', 'Child process gone', details);
+  });
+
   app.whenReady().then(async () => {
-    const userDataDir = app.getPath('userData');
     const webRoot = resolveWebRoot(app);
     if (!fs.existsSync(path.join(webRoot, 'index.html'))) {
+      logger.log('error', 'Web build is missing', { webRoot });
       dialog.showErrorBox(APP_TITLE, `The web build is missing (${webRoot}).`);
       app.quit();
       return;
     }
 
     try {
-      const started = await startStaticServer(webRoot, userDataDir);
+      const started = await startStaticServer(webRoot, dataDir);
       server = started.server;
       origin = started.origin;
+      logger.log('info', 'Local server started', { origin, webRoot });
     } catch (error) {
+      logger.log('error', 'Failed to start local server', { message: error && error.message ? error.message : String(error) });
       dialog.showErrorBox(APP_TITLE, `Failed to start the local server: ${error && error.message ? error.message : error}`);
       app.quit();
       return;
@@ -384,6 +664,7 @@ function startApp() {
       }
     });
   }).catch((error) => {
+    logger.log('error', 'Failed to start app', { message: error && error.message ? error.message : String(error) });
     dialog.showErrorBox(APP_TITLE, `Failed to start ${APP_TITLE}: ${error && error.message ? error.message : error}`);
     app.quit();
   });
@@ -393,6 +674,11 @@ function startApp() {
   });
 
   app.on('will-quit', () => {
+    try {
+      session.defaultSession.flushStorageData();
+    } catch {
+      // Ignore flush errors
+    }
     if (shuttingDown || !server) return;
     shuttingDown = true;
     const activeServer = server;
@@ -403,6 +689,7 @@ function startApp() {
     } catch {
       // Already closed.
     }
+    logger.log('info', 'App shutdown complete', { isQuitting });
   });
 }
 
@@ -417,4 +704,8 @@ module.exports = {
   createStaticServer,
   resolveWebRoot,
   startStaticServer,
+  resolveLaunchPaths,
+  createLogger,
+  redactSecrets,
+  migrateLegacyUserData,
 };

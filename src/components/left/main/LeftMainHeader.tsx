@@ -18,6 +18,7 @@ import {
   selectTheme,
 } from '../../../global/selectors';
 import { selectSharedSettings } from '../../../global/selectors/sharedState';
+import { isBotUi } from '../../../bot/session';
 import { IS_TAURI } from '../../../util/browser/globalEnvironment';
 import { IS_MAC_OS } from '../../../util/browser/windowEnvironment';
 import buildClassName from '../../../util/buildClassName';
@@ -71,6 +72,7 @@ type StateProps = {
   isNewsFeedAvailable?: boolean;
   isNewsFeedOpen?: boolean;
   isNewsFeedHighlighted?: boolean;
+  isBot?: boolean;
 } & Pick<GlobalState, 'connectionState' | 'isSyncing' | 'isFetchingDifference'>;
 
 const CLEAR_DATE_SEARCH_PARAM = { date: undefined };
@@ -103,6 +105,7 @@ const LeftMainHeader = ({
   isNewsFeedAvailable,
   isNewsFeedOpen,
   isNewsFeedHighlighted,
+  isBot,
   onSearchQuery,
   onReset,
 }: OwnProps & StateProps) => {
@@ -231,7 +234,7 @@ const LeftMainHeader = ({
 
   const searchInputPlaceholder = content === LeftColumnContent.Contacts
     ? lang('SearchFriends')
-    : lang('Search');
+    : (isBot ? lang('BotSearchPlaceholder') : lang('Search'));
 
   const withStoryToggler = !isSearchFocused && !selectedSearchDate && !globalSearchChatId && !areContactsVisible;
 
@@ -305,10 +308,10 @@ const LeftMainHeader = ({
         >
           {searchContent}
           <StoryToggler
-            canShow={withStoryToggler}
+            canShow={withStoryToggler && !isBot}
           />
         </SearchInput>
-        {isNewsFeedAvailable && (
+        {!isBot && isNewsFeedAvailable && (
           <div className="search-yielding-button news-toggle-wrapper" inert={isSearchRelevant}>
             <Button
               round
@@ -391,6 +394,7 @@ export default memo(withGlobal<OwnProps>(
       isNewsFeedOpen: tabState.newsFeed.isOpen,
       isNewsFeedHighlighted: tabState.newsFeed.isOpen
         && (!messageLists.length || selectIsChatOpenedFromNewsFeed(global, messageLists[0].chatId)),
+      isBot: isBotUi(global),
     };
   },
 )(LeftMainHeader));

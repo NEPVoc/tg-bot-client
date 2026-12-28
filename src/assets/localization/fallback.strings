@@ -448,6 +448,10 @@
 "FilterNoChatsToDisplay" = "Folder is empty";
 "ChatListEmptyChatListFilterText" = "No chats currently belong to this folder.";
 "ChatEmptyChat" = "No messages here yet";
+"BotChatListEmptyTitle" = "No conversations yet";
+"BotChatListEmptyText" = "Bots only see chats that message them. Search an @username or paste a t.me link to open a chat, or wait for incoming messages.";
+"BotSearchPlaceholder" = "Search @username or t.me link";
+"BotProfileIdLabel" = "Bot ID";
 "ChatListEmptyChatListEditFilter" = "Edit Folder";
 "FilterNoUnreadChats" = "No unread chats";
 "FilterNoUnreadChatsText" = "Chats with new messages will appear here.";

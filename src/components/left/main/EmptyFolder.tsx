@@ -6,6 +6,7 @@ import type { FolderEditDispatch } from '../../../hooks/reducers/useFoldersReduc
 import { SettingsScreens } from '../../../types';
 
 import { selectAnimatedEmoji, selectChatFolder } from '../../../global/selectors';
+import { isBotUi } from '../../../bot/session';
 
 import useAppLayout from '../../../hooks/useAppLayout';
 import useLang from '../../../hooks/useLang';
@@ -25,12 +26,13 @@ type OwnProps = {
 type StateProps = {
   chatFolder?: ApiChatFolder;
   animatedEmoji?: ApiSticker;
+  isBot?: boolean;
 };
 
 const ICON_SIZE = 96;
 
 const EmptyFolder = ({
-  chatFolder, animatedEmoji, isUnreadOnly, foldersDispatch,
+  chatFolder, animatedEmoji, isUnreadOnly, foldersDispatch, isBot,
 }: OwnProps & StateProps) => {
   const { openSettingsScreen } = getActions();
   const lang = useLang();
@@ -44,6 +46,20 @@ const EmptyFolder = ({
   const description = isUnreadOnly
     ? lang('FilterNoUnreadChatsText')
     : lang(chatFolder ? 'ChatListEmptyChatListFilterText' : 'ChatEmptyChat');
+
+  if (isBot && !chatFolder && !isUnreadOnly) {
+    return (
+      <div className={styles.root} data-testid="bot-empty-chat-list">
+        <div className={styles.sticker}>
+          {animatedEmoji && <AnimatedIconFromSticker sticker={animatedEmoji} size={ICON_SIZE} />}
+        </div>
+        <h3 className={styles.title} dir="auto">
+          {lang('BotChatListEmptyTitle')}
+        </h3>
+        <p className={styles.description} dir="auto">{lang('BotChatListEmptyText')}</p>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.root}>
@@ -78,5 +94,6 @@ export default memo(withGlobal<OwnProps>((global, { folderId, folderType }): Com
   return {
     chatFolder,
     animatedEmoji: selectAnimatedEmoji(global, '📂'),
+    isBot: isBotUi(global),
   };
 })(EmptyFolder));

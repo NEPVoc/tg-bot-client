@@ -12,6 +12,8 @@ import type { RequiredGlobalActions } from '../../index';
 import type { ActionReturnType, GlobalState } from '../../types';
 
 import { getCurrentTabId } from '../../../util/establishMultitabRole';
+import { markBotSession } from '../../../bot/session';
+import { logAppEvent } from '../../../util/appLogger';
 import { shouldClosePaymentModal } from '../../../util/getReadableErrorText';
 import { retryLocalization } from '../../../util/localization';
 import { getAccountsInfo, getAccountSlotUrl } from '../../../util/multiaccount';
@@ -192,6 +194,7 @@ function onUpdateAuthorizationState<T extends GlobalState>(global: T, update: Ap
       break;
     case 'authorizationStateReady': {
       getActions().loadChatThemes();
+      logAppEvent('info', 'Authorization ready');
       if (wasAuthReady) {
         break;
       }
@@ -214,6 +217,7 @@ function onUpdateAuthorizationState<T extends GlobalState>(global: T, update: Ap
 }
 
 function onUpdateAuthorizationError<T extends GlobalState>(global: T, update: ApiUpdateAuthorizationError) {
+  logAppEvent('warn', 'Authorization error', { errorCode: update.errorCode });
   if (update.errorCode === 'PASSKEY_CREDENTIAL_NOT_FOUND') {
     getActions().showNotification({
       message: update.errorKey,
@@ -322,6 +326,14 @@ function onUpdateServerTimeOffset(update: ApiUpdateServerTimeOffset) {
 
 function onUpdateCurrentUser<T extends GlobalState>(global: T, update: ApiUpdateCurrentUser) {
   const { currentUser, currentUserFullInfo } = update;
+
+  markBotSession(currentUser.type === 'userTypeBot' && Boolean(currentUser.isSelf));
+  logAppEvent('info', currentUser.type === 'userTypeBot' ? 'Bot account ready' : 'Account ready', {
+    userId: currentUser.id,
+    username: currentUser.usernames?.find(({ isActive }) => isActive)?.username,
+    firstName: currentUser.firstName,
+    isBot: currentUser.type === 'userTypeBot',
+  });
 
   global = {
     ...updateUser(global, currentUser.id, currentUser),

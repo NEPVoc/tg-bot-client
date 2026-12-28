@@ -23,6 +23,7 @@ import {
 } from '../gramjsBuilders';
 import { addDocumentToLocalDb, addPhotoToLocalDb, addSavedMusicRepairInfo, addUserToLocalDb } from '../helpers/localDb';
 import { checkErrorType, wrapError } from '../helpers/misc';
+import { isBotMode, getBotUserId } from '../botMode';
 import localDb from '../localDb';
 import { sendApiUpdate } from '../updates/apiUpdateEmitter';
 import { invokeRequest } from './client';
@@ -35,8 +36,10 @@ export async function fetchFullUser({
   id: string;
   accessHash?: string;
 }) {
-  const input = buildInputUser(id, accessHash);
-  if (!(input instanceof GramJs.InputUser)) {
+  // The logged-in bot's own user usually has no access hash, so InputUserSelf is the only valid input
+  const isSelf = Boolean(getBotUserId() && id === getBotUserId());
+  const input = isSelf ? new GramJs.InputUserSelf() : buildInputUser(id, accessHash);
+  if (!(input instanceof GramJs.InputUser) && !(input instanceof GramJs.InputUserSelf)) {
     return undefined;
   }
 
@@ -94,6 +97,7 @@ export async function fetchFullUser({
 }
 
 export async function fetchCommonChats({ user, maxId }: { user: ApiUser; maxId?: string }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetCommonChats({
     userId: buildInputUser(user.id, user.accessHash),
     maxId: maxId
@@ -160,6 +164,7 @@ export async function fetchNearestCountry() {
 }
 
 export async function fetchContactList() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.contacts.GetContacts({ hash: DEFAULT_PRIMITIVES.BIGINT }));
   if (!result || result instanceof GramJs.contacts.ContactsNotModified) {
     return undefined;
@@ -369,6 +374,7 @@ export async function fetchProfilePhotos({
   offset?: number;
   limit?: number;
 }) {
+  if (isBotMode()) return undefined;
   const chat = 'title' in peer ? peer : undefined;
   const user = !chat ? peer as ApiUser : undefined;
   if (user) {

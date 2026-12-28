@@ -12,6 +12,7 @@ import type { ApiChatFolder, ApiLimitTypeWithModal, ApiStarGiftAuctionState, Api
 import type { TabState } from '../../global/types';
 
 import { BASE_EMOJI_KEYWORD_LANG, DEBUG, FOLDERS_POSITION_LEFT } from '../../config';
+import { isBotUi } from '../../bot/session';
 import { requestNextMutation } from '../../lib/fasterdom/fasterdom';
 import { initGpuCanvas } from '../../lib/gpuCanvas/gpuCanvas';
 import {
@@ -101,7 +102,6 @@ import GiveawayModal from './premium/GiveawayModal.async';
 import PremiumMainModal from './premium/PremiumMainModal.async';
 import StarsGiftingPickerModal from './premium/StarsGiftingPickerModal.async';
 import ConfettiContainer from './visualEffects/ConfettiContainer';
-import NewYearEffects from './visualEffects/NewYearEffects';
 import WaveContainer from './visualEffects/WaveContainer';
 
 import './Main.scss';
@@ -161,6 +161,7 @@ type StateProps = {
   isFoldersSidebarShown: boolean;
   diceEmojies?: string[];
   selectedGiftAuction?: ApiStarGiftAuctionState;
+  isBot?: boolean;
 };
 
 const APP_OUTDATED_TIMEOUT_MS = 5 * 60 * 1000; // 5 min
@@ -221,6 +222,7 @@ const Main = ({
   isFoldersSidebarShown,
   diceEmojies,
   selectedGiftAuction,
+  isBot,
 }: OwnProps & StateProps) => {
   const {
     initMain,
@@ -296,19 +298,20 @@ const Main = ({
   const lang = useLang();
 
   useEffect(() => {
+    if (isBot) return;
     onFullyIdle(initGpuCanvas);
-  }, []);
+  }, [isBot]);
 
   // Preload Calls bundle to initialize sounds for iOS
   useTimeout(() => {
     void loadBundle(Bundles.Calls);
-  }, CALL_BUNDLE_LOADING_DELAY_MS);
+  }, isBot ? undefined : CALL_BUNDLE_LOADING_DELAY_MS);
 
   useTimeout(() => {
     onFullyIdle(() => {
       void loadBundle(Bundles.Editor);
     });
-  }, isSynced ? EDITOR_BUNDLE_LOADING_DELAY_MS : undefined);
+  }, isSynced && !isBot ? EDITOR_BUNDLE_LOADING_DELAY_MS : undefined);
 
   useTimeout(() => {
     onFullyIdle(startCacheCleanup);
@@ -334,14 +337,16 @@ const Main = ({
     }
   }, [isMobile]);
 
-  useInterval(checkAppVersion, isMasterTab ? APP_OUTDATED_TIMEOUT_MS : undefined, true);
+  useInterval(checkAppVersion, isMasterTab && !isBot ? APP_OUTDATED_TIMEOUT_MS : undefined, true);
 
   // Initial API calls
   useEffect(() => {
     if (isMasterTab && isSynced) {
-      updateIsOnline({ isOnline: true });
       loadConfig();
       loadAppConfig();
+      if (isBot) return;
+
+      updateIsOnline({ isOnline: true });
       loadPeerColors();
       initMain();
       loadContactList();
@@ -349,11 +354,12 @@ const Main = ({
       loadAuthorizations();
       loadPasswordInfo();
     }
-  }, [isMasterTab, isSynced]);
+  }, [isMasterTab, isSynced, isBot]);
 
   // Initial API calls
   useEffect(() => {
-    if (isMasterTab && isSynced && isAppConfigLoaded && !isAccountFrozen) {
+    if (isBot || !isMasterTab || !isSynced || !isAppConfigLoaded || isAccountFrozen) return;
+    {
       loadAllStories();
       loadAllHiddenStories();
       loadPromoData();
@@ -395,19 +401,18 @@ const Main = ({
       loadAiComposeTones();
       loadActiveGiftAuctions();
     }
-  }, [isMasterTab, isSynced, isAppConfigLoaded, isAccountFrozen]);
+  }, [isMasterTab, isSynced, isAppConfigLoaded, isAccountFrozen, isBot]);
 
   // The saved list is keyed on the current user, who may land in the global after the first sync
   useEffect(() => {
-    if (isMasterTab && isSynced && isAppConfigLoaded && !isAccountFrozen && hasCurrentUser) {
-      loadAllChats({ listType: 'saved' });
-    }
-  }, [isMasterTab, isSynced, isAppConfigLoaded, isAccountFrozen, hasCurrentUser]);
+    if (isBot || !isMasterTab || !isSynced || !isAppConfigLoaded || isAccountFrozen || !hasCurrentUser) return;
+    loadAllChats({ listType: 'saved' });
+  }, [isMasterTab, isSynced, isAppConfigLoaded, isAccountFrozen, hasCurrentUser, isBot]);
 
   // Every tab, not only the master: a reloaded tab may have left its own canceled posts
   useEffect(() => {
-    if (isSynced && hasCurrentUser) void reconcileCanceledStoryUploads();
-  }, [isSynced, hasCurrentUser]);
+    if (!isBot && isSynced && hasCurrentUser) void reconcileCanceledStoryUploads();
+  }, [isSynced, hasCurrentUser, isBot]);
 
   // Initial Premium API calls
   useEffect(() => {
@@ -419,28 +424,28 @@ const Main = ({
 
   // Language-based API calls
   useEffect(() => {
-    if (isMasterTab) {
+    if (isMasterTab && !isBot) {
       if (lang.code !== BASE_EMOJI_KEYWORD_LANG) {
         loadEmojiKeywords({ language: lang.code });
       }
 
       loadCountryList({ langCode: lang.code });
     }
-  }, [lang.code, isMasterTab]);
+  }, [lang.code, isMasterTab, isBot]);
 
   // Re-fetch cached saved emoji for `localDb`
   useEffect(() => {
-    if (isMasterTab) {
+    if (isMasterTab && !isBot) {
       loadCustomEmojis({
         ids: Object.keys(getGlobal().customEmojis.byId),
         ignoreCache: true,
       });
     }
-  }, [isMasterTab]);
+  }, [isMasterTab, isBot]);
 
   // Sticker sets
   useEffect(() => {
-    if (isMasterTab && isSynced && isAppConfigLoaded && !isAccountFrozen) {
+    if (!isBot && isMasterTab && isSynced && isAppConfigLoaded && !isAccountFrozen) {
       if (!addedSetIds || !addedCustomEmojiIds) {
         loadStickerSets();
         loadFavoriteStickers();
@@ -450,17 +455,17 @@ const Main = ({
         loadAddedStickers();
       }
     }
-  }, [addedSetIds, addedCustomEmojiIds, isMasterTab, isSynced, isAppConfigLoaded, isAccountFrozen]);
+  }, [addedSetIds, addedCustomEmojiIds, isMasterTab, isSynced, isAppConfigLoaded, isAccountFrozen, isBot]);
 
   useEffect(() => {
-    if (isMasterTab && isSynced && isAppConfigLoaded && !isAccountFrozen && diceEmojies) {
+    if (!isBot && isMasterTab && isSynced && isAppConfigLoaded && !isAccountFrozen && diceEmojies) {
       loadDiceStickers();
     }
-  }, [isMasterTab, isSynced, isAppConfigLoaded, isAccountFrozen, diceEmojies]);
+  }, [isMasterTab, isSynced, isAppConfigLoaded, isAccountFrozen, diceEmojies, isBot]);
 
   useEffect(() => {
-    loadBotFreezeAppeal();
-  }, [isAppConfigLoaded]);
+    if (!isBot) loadBotFreezeAppeal();
+  }, [isAppConfigLoaded, isBot]);
 
   // Ensure time format
   useEffect(() => {
@@ -703,7 +708,6 @@ const Main = ({
       <DownloadManager />
       <ConfettiContainer />
       {IS_WAVE_TRANSFORM_SUPPORTED && <WaveContainer />}
-      <NewYearEffects />
       <PhoneCall isActive={isPhoneCallActive} />
       <UnreadCount isForAppBadge />
       <RatePhoneCallModal isOpen={isRatePhoneCallModalOpen} />
@@ -843,6 +847,7 @@ export default memo(withGlobal<OwnProps>(
       isFoldersSidebarShown: foldersPosition === FOLDERS_POSITION_LEFT && !isMobile && selectAreFoldersPresent(global),
       diceEmojies: global.appConfig?.diceEmojies,
       selectedGiftAuction,
+      isBot: isBotUi(global),
     };
   },
 )(Main));

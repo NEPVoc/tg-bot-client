@@ -47,6 +47,8 @@ import {
   callApi, callApiLocal, closeApi, initApi, setShouldEnableDebugLog,
 } from '../../../api/gramjs';
 import { isBotPreview } from '../../../bot/preview';
+import { markBotSession } from '../../../bot/session';
+import { logAppEvent } from '../../../util/appLogger';
 import { removeGlobalFromCache, removeSharedStateFromCache } from '../../cache';
 import {
   addActionHandler, getGlobal, setGlobal,
@@ -144,6 +146,7 @@ addActionHandler('setAuthPhoneNumber', (global, actions, payload): ActionReturnT
 addActionHandler('setAuthBotToken', (global, actions, payload): ActionReturnType => {
   const { token, apiId, apiHash } = payload;
 
+  logAppEvent('info', 'Bot token submitted');
   storeBotApiCredentials({ apiId, apiHash });
   void callApi('provideAuthBotToken', { token, apiId, apiHash });
 
@@ -259,6 +262,7 @@ addActionHandler('saveSession', async (global, actions, payload): Promise<void> 
 addActionHandler('signOut', async (global, actions, payload): Promise<void> => {
   if ('hangUp' in actions) actions.hangUp({ tabId: getCurrentTabId() });
   if ('leaveGroupCall' in actions) actions.leaveGroupCall({ tabId: getCurrentTabId() });
+  logAppEvent('info', 'Log out requested', { accountSlot: ACCOUNT_SLOT || 1 });
 
   try {
     resetInitialLocationHash();
@@ -272,6 +276,7 @@ addActionHandler('signOut', async (global, actions, payload): Promise<void> => {
 
   actions.reset();
   await resetStorage();
+  markBotSession(false);
   clearBotApiCredentials();
 
   const targetAccountSlot = getFirstLoggedInAccountSlot() || 1;
@@ -377,6 +382,7 @@ addActionHandler('loadNearestCountry', async (global): Promise<void> => {
 });
 
 addActionHandler('signOutAllAccounts', async (): Promise<void> => {
+  logAppEvent('info', 'All accounts sign out requested');
   try {
     await Promise.race([unregisterPushAccount(true), pause(API_DESTROY_TIMEOUT_MS)]);
     await Promise.race([callApi('destroy'), pause(API_DESTROY_TIMEOUT_MS)]);

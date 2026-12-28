@@ -87,7 +87,6 @@ import Composer from '../common/Composer';
 import PrivacySettingsNoticeModal from '../common/PrivacySettingsNoticeModal.async';
 import SeenByModal from '../common/SeenByModal.async';
 import UnpinAllMessagesModal from '../common/UnpinAllMessagesModal.async';
-import Snow from '../main/visualEffects/Snow';
 import Transition from '../ui/Transition';
 import ChatLanguageModal from './ChatLanguageModal.async';
 import { DropAreaState } from './composer/DropArea';
@@ -623,7 +622,6 @@ function MiddleColumn({
       onDragOver={handleDragOver}
       onDrop={handleHideDropArea}
     >
-      <Snow isCovered={isMobile && isLeftColumnShown} />
       {isDesktop && (
         <div
           className="resize-handle"

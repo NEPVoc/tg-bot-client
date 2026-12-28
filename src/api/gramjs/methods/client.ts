@@ -4,6 +4,7 @@ import {
   sessions,
   type Update,
 } from '../../../lib/gramjs';
+import { getLastAuthUser } from '../../../lib/gramjs/client/auth';
 import type { TwoFaParams } from '../../../lib/gramjs/client/2fa';
 import TelegramClient from '../../../lib/gramjs/client/TelegramClient';
 import { RPCError } from '../../../lib/gramjs/errors';
@@ -32,7 +33,7 @@ import {
 import { buildApiPeerId } from '../apiBuilders/peers';
 import { buildApiStory } from '../apiBuilders/stories';
 import { buildApiUser, buildApiUserFullInfo } from '../apiBuilders/users';
-import { isBotMode, setBotMode } from '../botMode';
+import { isBotMode, setBotMode, setBotUserId } from '../botMode';
 import { resetGiftTmpPassword } from '../giftTmpPassword';
 import {
   buildInputChannelFromLocalDb,
@@ -44,6 +45,7 @@ import {
 import {
   addDocumentToLocalDb,
   addInlineBotRepairInfo,
+  addPhotoToLocalDb,
   addSavedMusicRepairInfo,
   addStoryToLocalDb, addUserToLocalDb,
   addWebPageMediaToLocalDb,
@@ -192,11 +194,27 @@ export async function init(initialArgs: ApiInitialArgs, onConnected?: NoneToVoid
       log('CONNECTED');
     }
 
+    // Identify a bot session before the UI is told that authorization is ready, so the
+    // first sync never sends user-only requests on behalf of a bot account.
+    const currentUser = (await client.getMe()) || getLastAuthUser();
+    const isBotSession = currentUser instanceof GramJs.User && Boolean(currentUser.bot);
+    setBotMode(isBotSession);
+
+    if (currentUser instanceof GramJs.User) {
+      const apiUser = buildApiUser(currentUser);
+      if (apiUser) {
+        apiUser.isSelf = true;
+        setBotUserId(apiUser.id);
+        setMessageBuilderCurrentUserId(apiUser.id);
+        if (!currentUser.self) currentUser.self = true;
+        addUserToLocalDb(currentUser);
+        // The full profile follows, but the name, username and avatar appear right away
+        onCurrentUserUpdate(apiUser, {});
+      }
+    }
+
     onAuthReady();
     onSessionUpdate(session.getSessionData());
-
-    const currentUser = await client.getMe();
-    setBotMode(currentUser instanceof GramJs.User && Boolean(currentUser.bot));
 
     sendApiUpdate({ '@type': 'updateApiReady' });
 
@@ -558,15 +576,27 @@ export async function fetchCurrentUser() {
   }
 
   const user = userFull.users[0];
+  const { fullUser } = userFull;
+  if (fullUser.profilePhoto instanceof GramJs.Photo) addPhotoToLocalDb(fullUser.profilePhoto);
+  if (fullUser.personalPhoto instanceof GramJs.Photo) addPhotoToLocalDb(fullUser.personalPhoto);
+  if (fullUser.fallbackPhoto instanceof GramJs.Photo) addPhotoToLocalDb(fullUser.fallbackPhoto);
 
   addUserToLocalDb(user);
   const currentUserFullInfo = buildApiUserFullInfo(userFull);
   const currentUser = buildApiUser(user)!;
+  // Some servers omit the self flag on the response to InputUserSelf
+  currentUser.isSelf = true;
+  if (!user.self) {
+    user.self = true;
+    addUserToLocalDb(user);
+  }
 
   setMessageBuilderCurrentUserId(currentUser.id);
   onCurrentUserUpdate(currentUser, currentUserFullInfo);
 
   currentUserId = currentUser.id;
+  setBotUserId(currentUser.id);
+  setBotMode(currentUser.type === 'userTypeBot');
   setIsPremium({ isPremium: Boolean(currentUser.isPremium) });
 }
 

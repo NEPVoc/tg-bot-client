@@ -52,6 +52,15 @@ npm test          # upstream Vitest suite
 
 `TELEGRAM_API_ID` / `TELEGRAM_API_HASH` are optional at build time: this fork ships a non-functional placeholder pair, and bot sign-in carries the user's own API ID and API hash at runtime (sent to `auth.importBotAuthorization`). If you also want the stock QR/phone flows, put your own credentials in `.env` (see `.env.example`).
 
+## Windows desktop app
+
+Each release on the [Releases](https://github.com/NEPVoc/tg-bot-client/releases) page ships two builds:
+
+- **Installer** — `TG-Bot-Client-Setup.exe` (NSIS wizard, choose the install folder, desktop and Start Menu shortcuts). Data and logs live in `%AppData%\TG Bot Client` (`logs\app.log` next to the data).
+- **Portable ZIP** — `TG-Bot-Client-Portable.zip`, an AyuGram-style unpacked folder. Extract it anywhere and run `TG Bot Client.exe`; your login, chats and settings stay in `data\` and logs in `logs\` right next to the executable.
+
+Both keep the signed-in bot session across restarts and support multiple bot accounts (hamburger menu → **Add Account** / switch account). Runtime logs redact bot tokens, API hashes and passwords.
+
 ## Deploying
 
 `.github/workflows/deploy.yml` builds the app and publishes `dist/` to GitHub Pages on every push to `main`. In the repository settings, set **Pages → Source** to **GitHub Actions**. The build uses relative asset paths (`base: './'`), and the workflow sets `BASE_URL` to `https://<owner>.github.io/<repo>/` for the web manifest — adjust it if the repository is renamed.

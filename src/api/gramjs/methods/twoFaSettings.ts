@@ -1,6 +1,7 @@
 import { Api as GramJs } from '../../../lib/gramjs';
 
 import { checkErrorType, wrapError } from '../helpers/misc';
+import { isBotMode } from '../botMode';
 import { sendApiUpdate } from '../updates/apiUpdateEmitter';
 import {
   getCurrentPassword, getTmpPassword, invokeRequest, updateTwoFaSettings,
@@ -12,6 +13,7 @@ const emailCodeController: {
 } = {};
 
 export async function getPasswordInfo() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.account.GetPassword());
   if (!result) {
     return undefined;

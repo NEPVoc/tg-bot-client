@@ -15,6 +15,7 @@ import {
   selectIsWalletAvailable,
 } from '../../../global/selectors';
 import { IS_ANDROID, IS_IOS } from '../../../util/browser/windowEnvironment';
+import { isBotUi } from '../../../bot/session';
 import buildClassName from '../../../util/buildClassName';
 import { formatStarsAsIcon, formatTonAsIcon, formatTonNumber } from '../../../util/localization/format';
 
@@ -45,6 +46,7 @@ type StateProps = {
   walletBalance?: bigint;
   starsBalance?: ApiStarsAmount;
   tonBalance?: ApiTonAmount;
+  isBot?: boolean;
 };
 
 const SettingsMain = ({
@@ -58,6 +60,7 @@ const SettingsMain = ({
   walletBalance,
   starsBalance,
   tonBalance,
+  isBot,
   onReset,
 }: OwnProps & StateProps) => {
   const {
@@ -79,10 +82,10 @@ const SettingsMain = ({
   const isMobileDevice = isMobile && (IS_IOS || IS_ANDROID);
 
   useEffect(() => {
-    if (currentUserId) {
+    if (currentUserId && !isBot) {
       loadMoreProfilePhotos({ peerId: currentUserId, isPreload: true });
     }
-  }, [currentUserId]);
+  }, [currentUserId, isBot]);
 
   useEffect(() => {
     if (isActive && isWalletAvailable && !isCurrentUserFrozen) {
@@ -114,6 +117,49 @@ const SettingsMain = ({
         )}
       </div>
       <div className={styles.menuSection}>
+        {isBot ? (
+          <>
+            <Island>
+              <Row
+                before={<RowIcon name="info" color="blue" />}
+                title={lang('BotProfileIdLabel')}
+                subtitle={currentUserId}
+                subtitleDir="ltr"
+                dividerInset={RowDividerInset.IconCompact}
+                isStatic
+              />
+            </Island>
+            <Island>
+              <Row
+                before={<RowIcon name="settings-filled" color="orange" />}
+                title={lang('TelegramGeneralSettingsViewController')}
+                subtitle={lang('SettingsGeneralDesc')}
+                dividerInset={RowDividerInset.IconCompact}
+                onClick={() => openSettingsScreen({ screen: SettingsScreens.General })}
+                testId="settings-general"
+              />
+              <Row
+                before={<RowIcon name="animations-filled" color="purple" />}
+                title={lang('MenuAnimations')}
+                subtitle={lang('SettingsPerformanceDesc')}
+                dividerInset={RowDividerInset.IconCompact}
+                onClick={() => openSettingsScreen({ screen: SettingsScreens.Performance })}
+                testId="settings-animations"
+              />
+            </Island>
+            <Island>
+              <Row
+                before={<RowIcon name="logout" color="red" />}
+                title={lang('LogOutTitle')}
+                dividerInset={RowDividerInset.IconCompact}
+                tone="destructive"
+                onClick={() => openSettingsConfirmation({ confirmation: 'logOut' })}
+                testId="settings-logout"
+              />
+            </Island>
+          </>
+        ) : (
+          <>
         {isWalletAvailable && (
           <Island>
             <Row
@@ -323,6 +369,8 @@ const SettingsMain = ({
             onClick={() => openUrl({ url: PRIVACY_URL })}
           />
         </Island>
+          </>
+        )}
       </div>
     </div>
   );
@@ -345,6 +393,7 @@ export default memo(withGlobal<OwnProps>(
       walletBalance: global.wallet?.state?.balance,
       starsBalance,
       tonBalance,
+      isBot: isBotUi(global),
     };
   },
 )(SettingsMain));

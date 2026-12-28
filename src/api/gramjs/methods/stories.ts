@@ -55,6 +55,7 @@ import {
 import { addStoryToLocalDb } from '../helpers/localDb';
 import { deserializeBytes } from '../helpers/misc';
 import { uploadAttachment } from '../helpers/uploadMedia';
+import { isBotMode } from '../botMode';
 import { dispatchErrorUpdate, invokeRequest } from './client';
 
 const BAD_REQUEST_ERROR_CODE = 400;
@@ -77,6 +78,7 @@ export async function fetchAllStories({
     state: string;
     stealthMode: ApiStealthMode;
   }> {
+  if (isBotMode()) return undefined;
   const params: ConstructorParameters<typeof GramJs.stories.GetAllStories>[0] = isFirstRequest
     ? (isHidden ? { hidden: true } : {})
     : { state: stateHash, next: true, ...(isHidden && { hidden: true }) };
@@ -151,6 +153,7 @@ export async function fetchPeerStories({
 }: {
   peer: ApiPeer;
 }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.stories.GetPeerStories({
     peer: buildInputPeer(peer.id, peer.accessHash),
   }));
@@ -179,6 +182,7 @@ export function fetchPeerProfileStories({
   peer: ApiPeer;
   offsetId?: number;
 }) {
+  if (isBotMode()) return undefined;
   return fetchCommonStoriesRequest({
     method: new GramJs.stories.GetPinnedStories({
       peer: buildInputPeer(peer.id, peer.accessHash),
@@ -196,6 +200,7 @@ export function fetchStoriesArchive({
   peer: ApiPeer;
   offsetId?: number;
 }) {
+  if (isBotMode()) return undefined;
   return fetchCommonStoriesRequest({
     method: new GramJs.stories.GetStoriesArchive({
       peer: peer && buildInputPeer(peer.id, peer.accessHash),
@@ -207,6 +212,7 @@ export function fetchStoriesArchive({
 }
 
 export async function fetchPeerStoriesByIds({ peer, ids }: { peer: ApiPeer; ids: number[] }) {
+  if (isBotMode()) return undefined;
   const request = new GramJs.stories.GetStoriesByID({
     peer: buildInputPeer(peer.id, peer.accessHash),
     id: ids,
@@ -471,6 +477,7 @@ export function fetchStoriesMaxIds({
 }: {
   peers: ApiPeer[];
 }) {
+  if (isBotMode()) return undefined;
   return invokeRequest(new GramJs.stories.GetPeerMaxIDs({
     id: peers.map((peer) => buildInputPeer(peer.id, peer.accessHash)),
   }), { shouldIgnoreErrors: true });

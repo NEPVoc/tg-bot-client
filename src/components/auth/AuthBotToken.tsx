@@ -3,6 +3,7 @@ import { getActions, withGlobal } from '../../global';
 
 import type { GlobalState } from '../../global/types';
 
+import { loadBotApiCredentials } from '../../util/botCredentials';
 import { IS_TOUCH_ENV } from '../../util/browser/windowEnvironment';
 
 import useLang from '../../hooks/useLang';
@@ -35,9 +36,10 @@ const AuthBotToken = ({ auth }: StateProps) => {
   const lang = useLang();
   const inputRef = useRef<HTMLInputElement>();
 
+  const savedCredentials = useRef(loadBotApiCredentials()).current;
   const [token, setToken] = useState('');
-  const [apiId, setApiId] = useState('');
-  const [apiHash, setApiHash] = useState('');
+  const [apiId, setApiId] = useState(savedCredentials ? String(savedCredentials.apiId) : '');
+  const [apiHash, setApiHash] = useState(savedCredentials?.apiHash || '');
 
   useEffect(() => {
     if (!IS_TOUCH_ENV) {

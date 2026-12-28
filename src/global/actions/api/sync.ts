@@ -7,13 +7,14 @@ import { MAIN_THREAD_ID } from '../../../api/types';
 
 import { DEBUG, MESSAGE_LIST_SLICE, SERVICE_NOTIFICATIONS_USER_ID } from '../../../config';
 import { getCurrentTabId } from '../../../util/establishMultitabRole';
-import { init as initFolderManager } from '../../../util/folderManager';
+import { init as initFolderManager, updateFolderManager } from '../../../util/folderManager';
 import {
   buildCollectionByKey, mapValues, omitUndefined, pick, pickTruthy, unique,
 } from '../../../util/iteratees';
 import { isLocalMessageId } from '../../../util/keys/messageKey';
 import { finishWebLogin } from '../../../util/webLogin';
 import { callApi, reconnectApi } from '../../../api/gramjs';
+import { applyBotSyncState, isBotUi } from '../../../bot/session';
 import { buildChatThreadKey, getIsSavedDialog, getNewsFeedMessageKeys } from '../../helpers';
 import {
   addActionHandler, getActions, getGlobal, setGlobal,
@@ -58,6 +59,14 @@ let syncRecoveryTimeout: number | undefined;
 let globalBeforeSync: GlobalState | undefined;
 
 addActionHandler('sync', (global, actions): ActionReturnType => {
+  if (isBotUi(global)) {
+    initFolderManager();
+    global = applyBotSyncState(getGlobal());
+    setGlobal(global);
+    updateFolderManager(getGlobal());
+    return;
+  }
+
   if (DEBUG) {
     // eslint-disable-next-line no-console
     console.log('>>> START SYNC');
@@ -619,15 +628,19 @@ addCallback((global: GlobalState) => {
   if (connectionState === 'connectionStateReady' && auth.state === 'authorizationStateReady') {
     const { sync, loadAllChats, loadChatFolders } = getActions();
 
-    if (!isSynced || !global.chatFolders.orderedIds) loadChatFolders();
-
-    if (!isSynced || isSyncing) {
-      sync();
+    if (isBotUi(global)) {
+      if (!isSynced || isSyncing) sync();
     } else {
-      // Lists stop loading when the connection is lost
-      loadAllChats({ listType: 'active' });
-      loadAllChats({ listType: 'archived' });
-      if (getIsSavedListRequested(global)) loadAllChats({ listType: 'saved' });
+      if (!isSynced || !global.chatFolders.orderedIds) loadChatFolders();
+
+      if (!isSynced || isSyncing) {
+        sync();
+      } else {
+        // Lists stop loading when the connection is lost
+        loadAllChats({ listType: 'active' });
+        loadAllChats({ listType: 'archived' });
+        if (getIsSavedListRequested(global)) loadAllChats({ listType: 'saved' });
+      }
     }
   }
 

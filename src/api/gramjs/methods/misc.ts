@@ -5,6 +5,7 @@ import type { ApiAppConfig, ApiConfig, ApiPromoData } from '../../types';
 import { buildAppConfig } from '../apiBuilders/appConfig';
 import { buildApiConfig, buildApiPromoData } from '../apiBuilders/misc';
 import { DEFAULT_PRIMITIVES } from '../gramjsBuilders';
+import { isBotMode } from '../botMode';
 import { invokeRequest } from './client';
 
 export async function fetchAppConfig({ hash }: { hash?: number }): Promise<ApiAppConfig | undefined> {
@@ -23,6 +24,7 @@ export async function fetchConfig(): Promise<ApiConfig | undefined> {
 }
 
 export async function fetchPromoData(): Promise<ApiPromoData | undefined> {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.help.GetPromoData());
   if (!result || result instanceof GramJs.help.PromoDataEmpty) return undefined;
 

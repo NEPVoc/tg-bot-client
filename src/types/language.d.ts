@@ -340,6 +340,10 @@ export interface LangPair {
   'FilterNoChatsToDisplay': undefined;
   'ChatListEmptyChatListFilterText': undefined;
   'ChatEmptyChat': undefined;
+  'BotChatListEmptyTitle': undefined;
+  'BotChatListEmptyText': undefined;
+  'BotSearchPlaceholder': undefined;
+  'BotProfileIdLabel': undefined;
   'ChatListEmptyChatListEditFilter': undefined;
   'FilterNoUnreadChats': undefined;
   'FilterNoUnreadChatsText': undefined;

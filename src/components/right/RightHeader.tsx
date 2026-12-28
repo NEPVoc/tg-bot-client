@@ -2,6 +2,7 @@ import {
   useEffect, useMemo, useState,
 } from '../../lib/teact/teact';
 import { getActions, withGlobal } from '../../global';
+import { isBotUi } from '../../bot/session';
 
 import type { ApiExportedInvite, ApiUser } from '../../api/types';
 import type { GiftProfileFilterOptions, ThreadId } from '../../types';
@@ -86,6 +87,7 @@ type StateProps = {
   canEditTopic?: boolean;
   isSavedMessages?: boolean;
   isOwnProfile?: boolean;
+  isBotSession?: boolean;
   bot?: ApiUser;
 };
 
@@ -170,6 +172,7 @@ const RightHeader = ({
   canUseGiftFilter,
   canUseGiftAdminFilter,
   isOwnProfile,
+  isBotSession,
   bot,
   onClose,
   onScreenSelect,
@@ -378,7 +381,7 @@ const RightHeader = ({
       onClick={toggleEditTopic}
       iconName="edit"
     />
-  ) : (canManage || canEditBot) ? (
+  ) : (!isBotSession && (canManage || canEditBot)) ? (
     <Button
       round
       color="translucent"
@@ -635,7 +638,7 @@ const RightHeader = ({
                   iconName="stats"
                 />
               )}
-              {isOwnProfile && (
+              {isOwnProfile && !isBotSession && (
                 <Button
                   round
                   color="translucent"
@@ -713,7 +716,7 @@ export default withGlobal<OwnProps>(
     const isSavedMessages = chatId && !isOwnProfile ? selectIsChatWithSelf(global, chatId) : undefined;
     const canEditBot = isBot && user?.canEditBot;
 
-    const canAddContact = user && getCanAddContact(user);
+    const canAddContact = user && !isBotUi(global) && getCanAddContact(user);
     const canManage = Boolean(!isManagement && isProfile && chatId && selectCanManage(global, chatId));
 
     const isEditingInvite = Boolean(chatId && tabState.management.byChatId[chatId]?.editingInvite);
@@ -746,6 +749,7 @@ export default withGlobal<OwnProps>(
       canUseGiftFilter,
       canUseGiftAdminFilter,
       isOwnProfile,
+      isBotSession: isBotUi(global),
       bot: isBotProfileWidget && chatId ? selectUser(global, chatId) : undefined,
     };
   },

@@ -114,6 +114,7 @@ import {
 } from '../gramjsBuilders';
 import { deserializeBytes, serializeBytes, wrapError } from '../helpers/misc';
 import { sendApiUpdate } from '../updates/apiUpdateEmitter';
+import { isBotMode } from '../botMode';
 import { getClient, invokeRequest } from './client';
 import { handleLocalMessageUpdate } from './messages';
 import { getPassword } from './twoFaSettings';
@@ -292,6 +293,7 @@ const MNEMONIC_PADDED_LENGTH = 215;
 const MNEMONIC_PADDING_BYTE = 0x20;
 
 export async function fetchWalletState(): Promise<ApiWalletStateResult | undefined> {
+  if (isBotMode()) return undefined;
   try {
     const result = await invokeRequest(new GramJs.wallet.GetState(), { shouldThrow: true });
 

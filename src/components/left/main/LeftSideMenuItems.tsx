@@ -28,6 +28,7 @@ import {
 import { selectPremiumLimit } from '../../../global/selectors/limits';
 import { selectSharedSettings } from '../../../global/selectors/sharedState';
 import { IS_MULTIACCOUNT_SUPPORTED, IS_TAURI } from '../../../util/browser/globalEnvironment';
+import { isBotUi } from '../../../bot/session';
 import { getPromptInstall } from '../../../util/installPrompt';
 import { switchPermanentWebVersion } from '../../../util/permanentWebVersion';
 import { getSystemTheme } from '../../../util/systemTheme';
@@ -72,6 +73,7 @@ type StateProps = {
   oldWalletBotId?: string;
   canAnimate: boolean;
   areHolidayEffectsDisabled?: boolean;
+  isBot?: boolean;
 } & Pick<GlobalState, 'currentUserId' | 'archiveSettings'>;
 
 const LeftSideMenuItems = ({
@@ -89,6 +91,7 @@ const LeftSideMenuItems = ({
   oldWalletBotId,
   canAnimate,
   areHolidayEffectsDisabled,
+  isBot,
   onSelectArchived,
   onSelectContacts,
   onSelectNews,
@@ -129,6 +132,10 @@ const LeftSideMenuItems = ({
   });
 
   const handleSelectMyProfile = useLastCallback(() => {
+    if (isBot) {
+      openSettingsScreen({ screen: SettingsScreens.Main });
+      return;
+    }
     openChatWithInfo({ id: currentUserId, shouldReplaceHistory: true, isOwnProfile: true });
   });
 
@@ -211,14 +218,16 @@ const LeftSideMenuItems = ({
       >
         {lang('MenuMyProfile')}
       </MenuItem>
-      <MenuItem
-        icon="saved-messages"
-        onClick={handleSelectSaved}
-        testId="main-menu-saved"
-      >
-        {lang('MenuSavedMessages')}
-      </MenuItem>
-      {archiveSettings.isHidden && (
+      {!isBot && (
+        <MenuItem
+          icon="saved-messages"
+          onClick={handleSelectSaved}
+          testId="main-menu-saved"
+        >
+          {lang('MenuSavedMessages')}
+        </MenuItem>
+      )}
+      {!isBot && archiveSettings.isHidden && (
         <MenuItem
           icon="archive"
           onClick={onSelectArchived}
@@ -229,13 +238,15 @@ const LeftSideMenuItems = ({
           )}
         </MenuItem>
       )}
-      <MenuItem
-        icon="group"
-        onClick={onSelectContacts}
-      >
-        {lang('MenuContacts')}
-      </MenuItem>
-      {isNewsFeedAvailable && !isMobile && !isTablet && (
+      {!isBot && (
+        <MenuItem
+          icon="group"
+          onClick={onSelectContacts}
+        >
+          {lang('MenuContacts')}
+        </MenuItem>
+      )}
+      {!isBot && isNewsFeedAvailable && !isMobile && !isTablet && (
         <MenuItem
           icon="news"
           onClick={onSelectNews}
@@ -244,7 +255,7 @@ const LeftSideMenuItems = ({
           <span className="menu-item-badge">{lang('New')}</span>
         </MenuItem>
       )}
-      {isWalletAvailable && (
+      {!isBot && isWalletAvailable && (
         <MenuItem
           icon="gram-outline"
           onClick={handleOpenWallet}
@@ -252,7 +263,7 @@ const LeftSideMenuItems = ({
           {lang('WalletMenuItem')}
         </MenuItem>
       )}
-      {bots.map((bot) => (
+      {!isBot && bots.map((bot) => (
         <AttachBotItem
           bot={bot}
           theme={theme}
@@ -269,7 +280,7 @@ const LeftSideMenuItems = ({
       >
         {lang('MenuSettings')}
       </MenuItem>
-      {isHolidaySeason && canAnimate && (
+      {!isBot && isHolidaySeason && canAnimate && (
         <MenuItem
           icon="gift"
           onClick={handleHolidayEffectsToggle}
@@ -307,44 +318,48 @@ const LeftSideMenuItems = ({
               <span className="menu-item-name">{lang('MenuUIFeaturesSwitch')}</span>
               <Toggle value={animationLevelValue} />
             </MenuItem>
-            <MenuSeparator />
-            <MenuItem
-              icon="help"
-              onClick={handleOpenTipsChat}
-            >
-              {lang('MenuTelegramFeatures')}
-            </MenuItem>
-            <MenuItem
-              icon="bug"
-              onClick={handleBugReportClick}
-            >
-              {lang('MenuReportBug')}
-            </MenuItem>
-            {IS_BETA && (
-              <MenuItem
-                icon="permissions"
-                onClick={handleChangelogClick}
-              >
-                {lang('MenuBetaChangelog')}
-              </MenuItem>
-            )}
-            {withOtherVersions && (
-              <MenuItem
-                icon="K"
-                isCharIcon
-                href={`${WEB_VERSION_BASE}k`}
-                onClick={handleSwitchToWebK}
-              >
-                {lang('MenuSwitchToK')}
-              </MenuItem>
-            )}
-            {canInstall && (
-              <MenuItem
-                icon="install"
-                onClick={getPromptInstall()}
-              >
-                {lang('MenuInstallApp')}
-              </MenuItem>
+            {!isBot && (
+              <>
+                <MenuSeparator />
+                <MenuItem
+                  icon="help"
+                  onClick={handleOpenTipsChat}
+                >
+                  {lang('MenuTelegramFeatures')}
+                </MenuItem>
+                <MenuItem
+                  icon="bug"
+                  onClick={handleBugReportClick}
+                >
+                  {lang('MenuReportBug')}
+                </MenuItem>
+                {IS_BETA && (
+                  <MenuItem
+                    icon="permissions"
+                    onClick={handleChangelogClick}
+                  >
+                    {lang('MenuBetaChangelog')}
+                  </MenuItem>
+                )}
+                {withOtherVersions && (
+                  <MenuItem
+                    icon="K"
+                    isCharIcon
+                    href={`${WEB_VERSION_BASE}k`}
+                    onClick={handleSwitchToWebK}
+                  >
+                    {lang('MenuSwitchToK')}
+                  </MenuItem>
+                )}
+                {canInstall && (
+                  <MenuItem
+                    icon="install"
+                    onClick={getPromptInstall()}
+                  >
+                    {lang('MenuInstallApp')}
+                  </MenuItem>
+                )}
+              </>
             )}
           </>
         )}
@@ -387,6 +402,7 @@ export default memo(withGlobal<OwnProps>(
       oldWalletBotId: selectOldWalletBotId(global),
       canAnimate: selectCanAnimateInterface(global),
       areHolidayEffectsDisabled,
+      isBot: isBotUi(global),
     };
   },
 )(LeftSideMenuItems));

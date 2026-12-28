@@ -63,6 +63,7 @@ import {
 } from '../gramjsBuilders';
 import { buildInputPasskeyCredential } from '../gramjsBuilders/passkeys';
 import { addPhotoToLocalDb } from '../helpers/localDb';
+import { isBotMode } from '../botMode';
 import localDb from '../localDb';
 import {
   invokeRequest, invokeWithAccount, uploadAvatar, uploadFile,
@@ -229,6 +230,7 @@ export async function deleteProfilePhotos(photos: ApiPhoto[]) {
 }
 
 export async function fetchWallpapers() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.account.GetWallPapers({ hash: BigInt('0') }));
 
   if (!result || result instanceof GramJs.account.WallPapersNotModified) {
@@ -247,6 +249,7 @@ export async function fetchWallpapers() {
 }
 
 export async function fetchChatThemes() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.account.GetChatThemes({ hash: BigInt('0') }));
 
   if (!result || result instanceof GramJs.account.ThemesNotModified) {
@@ -288,6 +291,7 @@ export async function fetchBlockedUsers({
   isOnlyStories?: true;
   offset?: number;
 }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.contacts.GetBlocked({
     myStoriesFrom: isOnlyStories,
     offset,
@@ -330,6 +334,7 @@ export function unblockUser({
 }
 
 export async function fetchAuthorizations() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.account.GetAuthorizations());
   if (!result) {
     return undefined;
@@ -350,6 +355,7 @@ export function terminateAllAuthorizations() {
 }
 
 export async function fetchWebAuthorizations() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.account.GetWebAuthorizations());
   if (!result) {
     return undefined;
@@ -369,6 +375,7 @@ export function terminateAllWebAuthorizations() {
 }
 
 export async function fetchNotificationExceptions() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.account.GetNotifyExceptions({
     compareSound: true,
   }), {
@@ -393,12 +400,14 @@ export async function fetchNotificationExceptions() {
 }
 
 export async function fetchContactSignUpSetting() {
+  if (isBotMode()) return undefined;
   const hasContactJoinedNotifications = await invokeRequest(new GramJs.account.GetContactSignUpNotification());
 
   return hasContactJoinedNotifications;
 }
 
 export async function fetchNotifyDefaultSettings() {
+  if (isBotMode()) return undefined;
   const [
     usersSettings,
     groupsSettings,
@@ -563,6 +572,7 @@ export async function fetchLangStrings({
 }
 
 export async function fetchPrivacySettings(privacyKey: ApiPrivacyKey) {
+  if (isBotMode()) return undefined;
   const key = buildInputPrivacyKey(privacyKey);
   if (!key) return undefined;
 
@@ -619,10 +629,12 @@ export async function setPrivacySettings(
 }
 
 export async function updateIsOnline(isOnline: boolean) {
+  if (isBotMode()) return;
   await invokeRequest(new GramJs.account.UpdateStatus({ offline: !isOnline }));
 }
 
 export async function fetchContentSettings() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.account.GetContentSettings());
   if (!result) {
     return undefined;
@@ -720,6 +732,7 @@ export async function fetchCountryList({ langCode = 'en' }: { langCode?: string 
 }
 
 export async function fetchDefaultHistoryTtl() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetDefaultHistoryTTL());
   if (!result) return undefined;
 
@@ -733,6 +746,7 @@ export function setDefaultHistoryTtl({ period }: { period: number }) {
 }
 
 export async function fetchGlobalPrivacySettings() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.account.GetGlobalPrivacySettings());
 
   if (!result) {
@@ -829,6 +843,7 @@ export function reorderUsernames({ chatId, accessHash, usernames }: {
 }
 
 export async function fetchPasskeys() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.account.GetPasskeys());
   if (!result) {
     return undefined;

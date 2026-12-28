@@ -21,10 +21,12 @@ import {
   DEFAULT_PRIMITIVES,
 } from '../gramjsBuilders';
 import localDb from '../localDb';
+import { isBotMode } from '../botMode';
 import { sendApiUpdate } from '../updates/apiUpdateEmitter';
 import { invokeRequest } from './client';
 
 export async function fetchCustomEmojiSets({ hash }: { hash?: string }) {
+  if (isBotMode()) return undefined;
   const allStickers = await invokeRequest(new GramJs.messages.GetEmojiStickers({
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
   }));
@@ -46,6 +48,7 @@ export async function fetchCustomEmojiSets({ hash }: { hash?: string }) {
 }
 
 export async function fetchStickerSets({ hash }: { hash?: string }) {
+  if (isBotMode()) return undefined;
   const allStickers = await invokeRequest(new GramJs.messages.GetAllStickers({
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
   }));
@@ -67,6 +70,7 @@ export async function fetchStickerSets({ hash }: { hash?: string }) {
 }
 
 export async function fetchRecentStickers({ hash }: { hash?: string }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetRecentStickers({
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
   }));
@@ -82,6 +86,7 @@ export async function fetchRecentStickers({ hash }: { hash?: string }) {
 }
 
 export async function fetchFavoriteStickers({ hash }: { hash?: string }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetFavedStickers({
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
   }));
@@ -97,6 +102,7 @@ export async function fetchFavoriteStickers({ hash }: { hash?: string }) {
 }
 
 export async function fetchFeaturedStickers({ hash }: { hash?: string }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetFeaturedStickers({
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
   }));
@@ -121,6 +127,7 @@ export async function fetchFeaturedEmojiStickers({
 }: {
   hash?: string;
 }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetFeaturedEmojiStickers({
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
   }));
@@ -222,6 +229,7 @@ export async function fetchCustomEmoji({ documentId }: { documentId: string[] })
 }
 
 export async function fetchAnimatedEmojis() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetStickerSet({
     stickerset: new GramJs.InputStickerSetAnimatedEmoji(),
     hash: DEFAULT_PRIMITIVES.INT,
@@ -238,6 +246,7 @@ export async function fetchAnimatedEmojis() {
 }
 
 export async function fetchAnimatedEmojiEffects() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetStickerSet({
     stickerset: new GramJs.InputStickerSetAnimatedEmojiAnimations(),
     hash: DEFAULT_PRIMITIVES.INT,
@@ -254,6 +263,7 @@ export async function fetchAnimatedEmojiEffects() {
 }
 
 export async function fetchGenericEmojiEffects() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetStickerSet({
     stickerset: new GramJs.InputStickerSetEmojiGenericAnimations(),
     hash: DEFAULT_PRIMITIVES.INT,
@@ -270,6 +280,7 @@ export async function fetchGenericEmojiEffects() {
 }
 
 export async function fetchPremiumGifts() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetStickerSet({
     stickerset: new GramJs.InputStickerSetPremiumGifts(),
     hash: DEFAULT_PRIMITIVES.INT,
@@ -286,6 +297,7 @@ export async function fetchPremiumGifts() {
 }
 
 export async function fetchDiceStickers({ emoji }: { emoji: string }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetStickerSet({
     stickerset: new GramJs.InputStickerSetDice({
       emoticon: emoji,
@@ -307,6 +319,7 @@ export async function fetchDiceStickers({ emoji }: { emoji: string }) {
 }
 
 export async function fetchTonGifts() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetStickerSet({
     stickerset: new GramJs.InputStickerSetTonGifts(),
     hash: DEFAULT_PRIMITIVES.INT,
@@ -323,6 +336,7 @@ export async function fetchTonGifts() {
 }
 
 export async function fetchDefaultTopicIcons() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetStickerSet({
     stickerset: new GramJs.InputStickerSetEmojiDefaultTopicIcons(),
     hash: DEFAULT_PRIMITIVES.INT,
@@ -339,6 +353,7 @@ export async function fetchDefaultTopicIcons() {
 }
 
 export async function fetchDefaultStatusEmojis() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetStickerSet({
     stickerset: new GramJs.InputStickerSetEmojiDefaultStatuses(),
     hash: DEFAULT_PRIMITIVES.INT,

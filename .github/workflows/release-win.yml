@@ -1,10 +1,10 @@
-name: Release Windows EXE
+name: Release Windows Installer and Portable ZIP
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to upload the Windows exe to
+        description: Release tag to upload the Windows builds to
         required: false
         default: v1.0.0
         type: string
@@ -47,24 +47,40 @@ jobs:
         working-directory: electron
         run: npm ci
 
-      - name: Build Windows portable EXE
+      - name: Build Windows NSIS installer and unpacked app
         working-directory: electron
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --win portable --x64 --publish never
+        run: npx electron-builder --win nsis --x64 --publish never
+
+      - name: Create AyuGram-style portable ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType File -Path "electron/release/win-unpacked/portable.txt" -Force | Out-Null
+          Set-Content -Path "electron/release/win-unpacked/portable.txt" -Value "TG Bot Client portable build. Data and logs stay in the data/ and logs/ folders next to this file." -Encoding UTF8
+          Compress-Archive -Path "electron/release/win-unpacked/*" -DestinationPath "electron/release/TG-Bot-Client-Portable.zip" -Force
+          # The zip target in electron/package.json is an alias for the same unpacked layout
+          if (Test-Path "electron/release/TG-Bot-Client-*-x64.zip") {
+            Remove-Item "electron/release/TG-Bot-Client-*-x64.zip" -Force
+          }
 
       - name: Verify build outputs
         shell: bash
         run: |
           test -f dist/index.html
-          test -f electron/release/TG-Bot-Client.exe
-          ls -lh electron/release/TG-Bot-Client.exe
+          test -f electron/release/TG-Bot-Client-Setup.exe
+          test -f electron/release/TG-Bot-Client-Portable.zip
+          test -f electron/release/win-unpacked/portable.txt
+          test -d electron/release/win-unpacked/resources/web
+          ls -lh electron/release/TG-Bot-Client-Setup.exe electron/release/TG-Bot-Client-Portable.zip
 
-      - name: Upload build artifact
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: TG-Bot-Client-win-exe
-          path: electron/release/TG-Bot-Client.exe
+          name: TG-Bot-Client-win
+          path: |
+            electron/release/TG-Bot-Client-Setup.exe
+            electron/release/TG-Bot-Client-Portable.zip
           if-no-files-found: error
 
       - name: Publish to GitHub Release
@@ -77,4 +93,7 @@ jobs:
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --title "TG Bot Client $RELEASE_TAG" --generate-notes
           fi
-          gh release upload "$RELEASE_TAG" electron/release/TG-Bot-Client.exe --clobber
+          gh release upload "$RELEASE_TAG" \
+            electron/release/TG-Bot-Client-Setup.exe \
+            electron/release/TG-Bot-Client-Portable.zip \
+            --clobber

@@ -9,6 +9,8 @@ import TeactDOM from './lib/teact/teact-dom';
 import {
   getActions, getGlobal,
 } from './global';
+import { cacheGlobal, cacheSharedState } from './global/cache';
+import { getDesktopBridge, initAppLogging } from './util/appLogger';
 
 import {
   DEBUG, STRICTERDOM_ENABLED,
@@ -58,6 +60,7 @@ const initializationPromise = init().catch((err: unknown) => {
 });
 
 async function init() {
+  initAppLogging();
   await webLoginHandoffPromise;
   if (DEBUG) {
     // eslint-disable-next-line no-console
@@ -156,4 +159,16 @@ window.addEventListener('pagehide', () => {
   const actions = getActions();
   actions.leaveGroupCall?.({ isPageUnload: true });
   actions.hangUp?.({ isPageUnload: true });
+});
+
+// The desktop shell waits briefly for this flush before closing so the last IndexedDB writes land on disk
+const desktopBridge = getDesktopBridge();
+desktopBridge?.onFlushRequest?.(() => {
+  const global = getGlobal();
+  Promise.all([
+    cacheGlobal(global).catch(() => undefined),
+    cacheSharedState(global.sharedState).catch(() => undefined),
+  ]).finally(() => {
+    desktopBridge.flushDone?.();
+  });
 });

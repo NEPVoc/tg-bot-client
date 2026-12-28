@@ -27,6 +27,7 @@ import {
   generateRandomTimestampedBigInt,
 } from '../gramjsBuilders';
 import localDb from '../localDb';
+import { isBotMode } from '../botMode';
 import { invokeRequest } from './client';
 
 export function sendWatchingEmojiInteraction({
@@ -74,6 +75,7 @@ export function sendEmojiInteraction({
 }
 
 export async function fetchAvailableReactions() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetAvailableReactions({
     hash: DEFAULT_PRIMITIVES.INT,
   }));
@@ -104,6 +106,7 @@ export async function fetchAvailableReactions() {
 }
 
 export async function fetchAvailableEffects() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetAvailableEffects({
     hash: DEFAULT_PRIMITIVES.INT,
   }));
@@ -275,6 +278,7 @@ export function setDefaultReaction({
 }
 
 export async function fetchTopReactions({ hash }: { hash?: string }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetTopReactions({
     limit: TOP_REACTIONS_LIMIT,
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
@@ -291,6 +295,7 @@ export async function fetchTopReactions({ hash }: { hash?: string }) {
 }
 
 export async function fetchRecentReactions({ hash }: { hash?: string }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetRecentReactions({
     limit: RECENT_REACTIONS_LIMIT,
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
@@ -311,6 +316,7 @@ export function clearRecentReactions() {
 }
 
 export async function fetchDefaultTagReactions({ hash }: { hash?: string }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetDefaultTagReactions({
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
   }));
@@ -326,6 +332,7 @@ export async function fetchDefaultTagReactions({ hash }: { hash?: string }) {
 }
 
 export async function fetchSavedReactionTags({ hash }: { hash?: string }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetSavedReactionTags({
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
   }));

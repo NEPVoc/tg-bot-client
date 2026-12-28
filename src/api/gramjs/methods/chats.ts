@@ -371,6 +371,8 @@ export async function fetchSavedChats({
   offsetId?: number;
   withPinned?: boolean;
 }): Promise<ChatListData | undefined> {
+  if (isBotMode()) return undefined;
+
   const isMonoforum = 'title' in parentPeer;
   const inputParentPeer = isMonoforum ? buildInputPeer(parentPeer.id, parentPeer.accessHash) : undefined;
   const peer = (offsetPeer && buildInputPeer(offsetPeer.id, offsetPeer.accessHash)) || new GramJs.InputPeerEmpty();
@@ -635,7 +637,7 @@ export async function fetchChat({
     return undefined;
   }
 
-  const peerDialog = shouldRequestUpdate ? await requestChatUpdate({ chat }) : undefined;
+  const peerDialog = shouldRequestUpdate && !isBotMode() ? await requestChatUpdate({ chat }) : undefined;
 
   sendApiUpdate({
     '@type': 'updateChat',
@@ -653,6 +655,8 @@ export async function requestChatUpdate({
 }: {
   chat: ApiChat; lastLocalMessage?: ApiMessage; noLastMessage?: boolean;
 }) {
+  if (isBotMode()) return undefined;
+
   const { id, accessHash } = chat;
 
   const result = await invokeRequest(new GramJs.messages.GetPeerDialogs({
@@ -1414,6 +1418,8 @@ export async function fetchPinnedDialogs({
 }: {
   listType: ChatListType;
 }) {
+  if (isBotMode()) return undefined;
+
   const result = await invokeRequest(new GramJs.messages.GetPinnedDialogs({
     folderId: listType === 'archived' ? ARCHIVED_FOLDER_ID : ALL_FOLDER_ID,
   }));

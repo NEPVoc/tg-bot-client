@@ -11,6 +11,7 @@ import {
   IS_BETA,
 } from '../../config';
 import { selectTabState } from '../../global/selectors';
+import { logAppEvent } from '../../util/appLogger';
 import { IS_VIEW_TRANSITION_SUPPORTED } from '../../util/browser/windowEnvironment';
 import buildClassName from '../../util/buildClassName';
 
@@ -71,6 +72,16 @@ const LeftSideMenuDropdown = ({
 
   const handleSwitchAccount = useLastCallback((url: string) => {
     if (isSwitchingAccountRef.current) return;
+
+    try {
+      const target = new URL(url, window.location.href);
+      logAppEvent('info', 'Switching account', {
+        slot: target.searchParams.get('account') || '1',
+        isNewAccount: target.hash === '#login',
+      });
+    } catch {
+      // Logging is best-effort
+    }
 
     // Only mask the UI when canceled navigation can restore it
     if (!window.navigation) {

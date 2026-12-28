@@ -3179,6 +3179,7 @@ export async function fetchOutboxReadDate({ chat, messageId }: { chat: ApiChat; 
 }
 
 export async function fetchQuickReplies() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.messages.GetQuickReplies({
     hash: DEFAULT_PRIMITIVES.BIGINT,
   }));
@@ -3408,6 +3409,7 @@ export async function fetchAiComposeTones({
 }: {
   hash?: string;
 }) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.aicompose.GetTones({
     hash: hash ? BigInt(hash) : DEFAULT_PRIMITIVES.BIGINT,
   }));

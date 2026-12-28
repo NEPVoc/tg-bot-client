@@ -38,12 +38,30 @@ const AccountMenuItems = ({
   const lang = useLang();
   const accounts = useMultiaccountInfo(currentUser);
 
-  const currentCount = getCurrentProdAccountCount();
+  const currentCount = Math.max(getCurrentProdAccountCount(), Object.keys(accounts).length, 1);
   const maxCount = getCurrentMaxAccountCount();
 
   const currentAccountInfo = useMemo(() => {
     return Object.values(accounts).find((account) => account.userId === currentUser.id);
   }, [accounts, currentUser.id]);
+
+  // Before the account record is written to storage, the signed-in user still provides the row
+  const visibleAccounts = useMemo((): [string, AccountInfo][] => {
+    const entries = Object.entries(accounts || {});
+    if (currentAccountInfo) return entries;
+
+    const fallback: AccountInfo = {
+      userId: currentUser.id,
+      firstName: currentUser.firstName,
+      lastName: currentUser.lastName,
+      color: currentUser.color?.type === 'regular' ? currentUser.color.color : undefined,
+      emojiStatusId: currentUser.emojiStatus?.documentId,
+      isPremium: currentUser.isPremium,
+      phone: currentUser.phoneNumber,
+    };
+
+    return [['current', fallback], ...entries];
+  }, [accounts, currentAccountInfo, currentUser]);
 
   const shouldShowLimit = currentCount >= maxCount;
 
@@ -82,11 +100,11 @@ const AccountMenuItems = ({
   }
 
   const newAccountUrl = useMemo(() => {
-    if (!Object.values(accounts).length) {
+    if (!visibleAccounts.length) {
       return undefined;
     }
 
-    if (currentCount === totalLimit) {
+    if (currentCount >= totalLimit) {
       return undefined;
     }
 
@@ -96,14 +114,15 @@ const AccountMenuItems = ({
     }
 
     return getAccountSlotUrl(freeIndex, true);
-  }, [accounts, currentCount, totalLimit]);
+  }, [visibleAccounts.length, accounts, currentCount, totalLimit]);
 
   return (
     <>
-      {Object.entries(accounts || {})
+      {visibleAccounts
         .sort(([, account]) => (account.userId === currentUser.id ? -1 : 1))
         .map(([slot, account], index, arr) => {
           const isSameServer = account.isTest === currentAccountInfo?.isTest;
+          const isCurrent = account.userId === currentUser.id;
           const mockUser: CustomPeer = {
             title: [account.firstName, account.lastName].filter(Boolean).join(' '),
             isCustomPeer: true,
@@ -112,7 +131,7 @@ const AccountMenuItems = ({
             isPremium: account.isPremium,
           };
 
-          const hasSeparator = account.userId === currentUser.id && (newAccountUrl || arr.length > 1);
+          const hasSeparator = isCurrent && (newAccountUrl || arr.length > 1);
 
           return (
             <>
@@ -122,15 +141,15 @@ const AccountMenuItems = ({
                   <Avatar
                     size="mini"
                     className="account-avatar"
-                    peer={mockUser}
+                    peer={isCurrent ? currentUser : mockUser}
                     previewUrl={account.avatarUri}
                   />
                 )}
                 onClick={(e) => handleAccountClick(account, e)}
-                href={account.userId !== currentUser.id ? getAccountSlotUrl(Number(slot)) : undefined}
+                href={!isCurrent ? getAccountSlotUrl(Number(slot)) : undefined}
               >
                 {account.isTest && <span className="account-menu-item-test">T</span>}
-                <FullNameTitle peer={mockUser} withEmojiStatus emojiStatusSize={REM} />
+                <FullNameTitle peer={isCurrent ? currentUser : mockUser} withEmojiStatus emojiStatusSize={REM} />
               </MenuItem>
               {hasSeparator && <MenuSeparator />}
             </>

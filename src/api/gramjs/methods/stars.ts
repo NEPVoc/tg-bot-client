@@ -44,6 +44,7 @@ import {
   buildInputUser,
   DEFAULT_PRIMITIVES } from '../gramjsBuilders';
 import { checkErrorType, wrapError } from '../helpers/misc';
+import { isBotMode } from '../botMode';
 import { getTmpPassword, invokeRequest } from './client';
 import { getTemporaryPaymentPassword } from './twoFaSettings';
 
@@ -81,6 +82,7 @@ export async function fetchStarsGiveawayOptions() {
 }
 
 export async function fetchStarGifts() {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.payments.GetStarGifts({
     hash: DEFAULT_PRIMITIVES.INT,
   }));
@@ -210,6 +212,7 @@ export async function fetchSavedStarGifts({
   filter?: GiftProfileFilterOptions;
   collectionId?: number;
 }) {
+  if (isBotMode()) return undefined;
   type GetSavedStarGiftsParams = ConstructorParameters<typeof GramJs.payments.GetSavedStarGifts>[0];
 
   const params: GetSavedStarGiftsParams = {
@@ -310,6 +313,7 @@ export async function fetchStarsStatus({
 }: {
   isTon?: boolean;
 } = {}) {
+  if (isBotMode()) return undefined;
   const result = await invokeRequest(new GramJs.payments.GetStarsStatus({
     peer: new GramJs.InputPeerSelf(),
     ton: isTon || undefined,

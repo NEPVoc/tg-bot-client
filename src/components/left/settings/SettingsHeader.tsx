@@ -1,8 +1,9 @@
 import { memo, useCallback, useMemo } from '../../../lib/teact/teact';
-import { getActions } from '../../../global';
+import { getActions, getGlobal } from '../../../global';
 
 import type { Signal } from '../../../util/signals';
 import { SettingsScreens } from '../../../types';
+import { isBotUi } from '../../../bot/session';
 
 import useAppLayout from '../../../hooks/useAppLayout';
 import useLang from '../../../hooks/useLang';
@@ -42,9 +43,10 @@ const SettingsHeader = ({
 
   const lang = useLang();
   const { isMobile } = useAppLayout();
+  const isBot = isBotUi(getGlobal());
 
   const handleMultiClick = useMultiClick(5, () => {
-    openSettingsScreen({ screen: SettingsScreens.Experimental });
+    if (!isBot) openSettingsScreen({ screen: SettingsScreens.Experimental });
   });
 
   const openDeleteFolderConfirmation = useCallback(() => {
@@ -273,24 +275,28 @@ const SettingsHeader = ({
               {lang('Settings')}
             </h3>
 
-            <Button
-              round
-              ripple={!isMobile}
-              size="smaller"
-              color="translucent"
-              onClick={onSearchOpen}
-              ariaLabel={lang('Search')}
-              iconName="search"
-            />
-            <Button
-              round
-              ripple={!isMobile}
-              size="smaller"
-              color="translucent"
-              onClick={() => openSettingsScreen({ screen: SettingsScreens.EditProfile })}
-              ariaLabel={lang('SettingsInformation')}
-              iconName="edit"
-            />
+            {!isBot && (
+              <Button
+                round
+                ripple={!isMobile}
+                size="smaller"
+                color="translucent"
+                onClick={onSearchOpen}
+                ariaLabel={lang('Search')}
+                iconName="search"
+              />
+            )}
+            {!isBot && (
+              <Button
+                round
+                ripple={!isMobile}
+                size="smaller"
+                color="translucent"
+                onClick={() => openSettingsScreen({ screen: SettingsScreens.EditProfile })}
+                ariaLabel={lang('SettingsInformation')}
+                iconName="edit"
+              />
+            )}
             <DropdownMenu
               className="settings-more-menu"
               trigger={SettingsMenuButton}
