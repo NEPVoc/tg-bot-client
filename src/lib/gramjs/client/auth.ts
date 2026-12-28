@@ -554,11 +554,20 @@ async function signInBot(client: TelegramClient, apiCredentials: ApiCredentials,
   const { apiId, apiHash } = apiCredentials;
   const { botAuthToken } = authParams;
 
-  const { user } = await client.invoke(new Api.auth.ImportBotAuthorization({
+  client.apiId = apiId;
+  client.apiHash = apiHash;
+
+  const request = new Api.auth.ImportBotAuthorization({
+    flags: 0,
     apiId,
     apiHash,
     botAuthToken,
-  })) as Api.auth.Authorization;
+  });
+
+  // Ensure Telegram binds the connection to the user's real api_id instead of the
+  // build-time placeholder sent during initial connect.
+  const wrapped = client._initWith ? client._initWith(request) : request;
+  const { user } = await client.invoke(wrapped) as Api.auth.Authorization;
 
   return user;
 }
