@@ -43,6 +43,14 @@ jobs:
           BASE_URL: http://127.0.0.1/
         run: npm run build
 
+      - name: Stage web build inside the Electron app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path 'electron\web') { Remove-Item -Recurse -Force 'electron\web' }
+          Copy-Item -Recurse -Force 'dist' 'electron\web'
+          if (-not (Test-Path 'electron\web\index.html')) { throw 'dist/index.html was not staged into electron/web' }
+
       - name: Install Electron packaging dependencies
         working-directory: electron
         run: npm ci
@@ -81,7 +89,11 @@ jobs:
           test -f dist-portable/TG-Bot-Client/log.txt
           test -f dist-portable/TG-Bot-Client/modules/TG-Bot-Client-Core.exe
           test -d dist-portable/TG-Bot-Client/tdata
-          ls -lh electron/release/TG-Bot-Client-Portable.zip dist-portable/TG-Bot-Client/TG-Bot-Client.exe
+          test -f dist-portable/TG-Bot-Client/modules/resources/app.asar
+          test ! -e dist-portable/TG-Bot-Client/modules/resources/web
+          node --check electron/main.cjs
+          ls -lh electron/release/TG-Bot-Client-Portable.zip dist-portable/TG-Bot-Client/TG-Bot-Client.exe dist-portable/TG-Bot-Client/modules/resources/app.asar
+          python electron/scripts/verify_asar.py dist-portable/TG-Bot-Client/modules/resources/app.asar
           python - <<'PY'
           import zipfile
           z = zipfile.ZipFile('electron/release/TG-Bot-Client-Portable.zip')
@@ -95,7 +107,10 @@ jobs:
           assert root_items == ['TG-Bot-Client.exe', 'log.txt', 'modules', 'tdata'], root_items
           assert 'TG-Bot-Client/tdata/' in names
           assert 'TG-Bot-Client/modules/TG-Bot-Client-Core.exe' in names
-          assert 'TG-Bot-Client/modules/resources/web/index.html' in names
+          assert 'TG-Bot-Client/modules/resources/app.asar' in names
+          loose_web = [n for n in names if n.startswith('TG-Bot-Client/modules/resources/web')]
+          assert not loose_web, loose_web[:5]
+          assert len(names) <= 120, len(names)
           print('portable zip layout OK')
           PY
 

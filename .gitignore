@@ -13,4 +13,5 @@ dev/perf/screenshot*
 !.github/workflows/deploy.yml
 !.github/workflows/release-win.yml
 electron/release/
+electron/web/
 dist-portable/

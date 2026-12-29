@@ -240,7 +240,13 @@ async function startStaticServer(webRoot, userDataDir) {
 }
 
 function resolveWebRoot(app) {
-  if (app && app.isPackaged) return path.join(process.resourcesPath, 'web');
+  // Packaged builds keep the web bundle inside resources/app.asar (app.asar/web). Electron's
+  // patched fs treats the archive as a directory, so the static server reads straight from it
+  // without unpacking ~11,000 loose files to disk first.
+  if (app && app.isPackaged) {
+    const appRoot = typeof app.getAppPath === 'function' ? app.getAppPath() : __dirname;
+    return path.join(appRoot, 'web');
+  }
   const stagedDist = path.join(__dirname, 'dist');
   if (fs.existsSync(path.join(stagedDist, 'index.html'))) return stagedDist;
   return path.join(__dirname, '..', 'dist');

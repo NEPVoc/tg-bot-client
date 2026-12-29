@@ -62,7 +62,7 @@ Extract it anywhere and run `TG-Bot-Client.exe`. Like AyuGram, the folder stays 
 TG-Bot-Client/
   TG-Bot-Client.exe   native launcher (opens modules/TG-Bot-Client-Core.exe)
   log.txt             runtime log, with bot tokens and API hashes redacted
-  modules/            Electron runtime, DLLs, locales and resources/web
+  modules/            Electron runtime, DLLs, locales and resources/app.asar (the whole web bundle inside one archive)
   tdata/              your session, chats and settings (IndexedDB/localStorage)
 ```
 
