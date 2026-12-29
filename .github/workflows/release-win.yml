@@ -57,18 +57,19 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $root = "dist-portable/TG-Bot-Client"
+          $root = "dist-portable\TG-Bot-Client"
           if (Test-Path "dist-portable") { Remove-Item -Recurse -Force "dist-portable" }
-          New-Item -ItemType Directory -Force -Path "$root/modules", "$root/tdata" | Out-Null
-          Copy-Item -Recurse -Force "electron/release/win-unpacked/*" "$root/modules/"
-          if (-not (Test-Path "$root/modules/TG-Bot-Client-Core.exe")) {
+          New-Item -ItemType Directory -Force -Path "$root\modules", "$root\tdata" | Out-Null
+          Copy-Item -Recurse -Force "electron\release\win-unpacked\*" "$root\modules\"
+          if (-not (Test-Path "$root\modules\TG-Bot-Client-Core.exe")) {
             throw "TG-Bot-Client-Core.exe was not produced in win-unpacked"
           }
           $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework\v4.0.30319\csc.exe" }
-          & $csc /nologo /target:winexe /platform:x64 /optimize+ /win32icon:electron/icon.ico /reference:System.dll /reference:System.Windows.Forms.dll /out:"$root/TG-Bot-Client.exe" electron/launcher/Launcher.cs
+          $repo = (Get-Location).Path
+          & $csc /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$repo\electron\icon.ico" /reference:System.dll /reference:System.Windows.Forms.dll "/out:$repo\$root\TG-Bot-Client.exe" "$repo\electron\launcher\Launcher.cs"
           if ($LASTEXITCODE -ne 0) { throw "csc.exe failed with exit code $LASTEXITCODE" }
-          New-Item -ItemType File -Force -Path "$root/log.txt" | Out-Null
+          New-Item -ItemType File -Force -Path "$root\log.txt" | Out-Null
           python electron/scripts/pack_portable.py $root electron/release/TG-Bot-Client-Portable.zip
 
       - name: Verify build outputs
