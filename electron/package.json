@@ -25,6 +25,18 @@
     "artifactName": "TG-Bot-Client-${version}-${arch}.${ext}",
     "copyright": "Copyright © 2026 NEPVoc",
     "asar": true,
+    "electronLanguages": [
+      "en-US",
+      "ko",
+      "ru",
+      "es",
+      "pt-BR",
+      "de",
+      "fr",
+      "ja",
+      "zh-CN",
+      "zh-TW"
+    ],
     "directories": {
       "output": "release"
     },

@@ -110,7 +110,11 @@ jobs:
           assert 'TG-Bot-Client/modules/resources/app.asar' in names
           loose_web = [n for n in names if n.startswith('TG-Bot-Client/modules/resources/web')]
           assert not loose_web, loose_web[:5]
-          assert len(names) <= 120, len(names)
+          locales = [n for n in names if n.startswith('TG-Bot-Client/modules/locales/') and n.endswith('.pak')]
+          assert 'TG-Bot-Client/modules/locales/en-US.pak' in names, locales
+          assert 'TG-Bot-Client/modules/locales/ko.pak' in names, locales
+          assert len(locales) <= 12, len(locales)
+          assert len(names) <= 80, len(names)
           print('portable zip layout OK')
           PY
 

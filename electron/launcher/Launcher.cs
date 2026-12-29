@@ -11,9 +11,6 @@ namespace TgBotClientLauncher
         [STAThread]
         private static int Main(string[] args)
         {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-
             string root = Path.GetDirectoryName(Application.ExecutablePath);
             if (string.IsNullOrEmpty(root))
             {
@@ -54,6 +51,7 @@ namespace TgBotClientLauncher
             startInfo.FileName = corePath;
             startInfo.WorkingDirectory = root;
             startInfo.UseShellExecute = false;
+            startInfo.CreateNoWindow = true;
             startInfo.EnvironmentVariables["TG_BOT_DATA_DIR"] = tdataDir;
             startInfo.EnvironmentVariables["TG_BOT_LOG_FILE"] = logFile;
             startInfo.EnvironmentVariables["TG_BOT_PORTABLE"] = "1";

@@ -82,6 +82,12 @@ function sendText(res, status, body, method, extraHeaders) {
 function createStaticServer(rootDir) {
   const root = path.resolve(rootDir);
   const indexPath = path.join(root, 'index.html');
+  // The SPA shell is requested on every navigation; keep it in memory instead of re-reading app.asar.
+  let indexBody = null;
+  const readIndex = () => {
+    if (!indexBody) indexBody = fs.readFileSync(indexPath);
+    return indexBody;
+  };
 
   return http.createServer((req, res) => {
     const method = req.method || 'GET';
@@ -139,6 +145,22 @@ function createStaticServer(rootDir) {
     if (stat.size === 0) {
       res.writeHead(200, headers);
       res.end();
+      return;
+    }
+
+    // Serve the cached SPA shell straight from memory (plain requests only, ranges stream below).
+    if (isIndex && !req.headers.range) {
+      let body;
+      try {
+        body = readIndex();
+      } catch {
+        sendText(res, 500, 'Internal Server Error', method);
+        return;
+      }
+      headers['Content-Length'] = body.length;
+      res.writeHead(200, headers);
+      if (method === 'HEAD') res.end();
+      else res.end(body);
       return;
     }
 
@@ -433,9 +455,11 @@ function createMainWindow(electron, origin, appInfo, logger) {
 
   Menu.setApplicationMenu(null);
   win.setMenuBarVisibility(false);
+  // Show immediately with the app background color instead of waiting for ready-to-show:
+  // the React bundle takes a while to parse, and a dark empty frame feels much faster than nothing.
+  win.show();
   win.once('ready-to-show', () => {
-    logger.log('info', 'Window ready to show');
-    win.show();
+    logger.log('info', 'Renderer ready to show');
   });
   win.on('page-title-updated', (event) => event.preventDefault());
 
