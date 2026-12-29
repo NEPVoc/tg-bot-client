@@ -158,6 +158,7 @@ export async function fetchPaidMessagesStarsAmount(user: ApiUser) {
 }
 
 export async function fetchNearestCountry() {
+  if (isBotMode()) return undefined;
   const dcInfo = await invokeRequest(new GramJs.help.GetNearestDc());
 
   return dcInfo?.country;

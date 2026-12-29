@@ -1,10 +1,10 @@
-name: Release Windows Installer and Portable ZIP
+name: Release Windows Portable ZIP
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to upload the Windows builds to
+        description: Release tag to upload the Windows build to
         required: false
         default: v1.0.0
         type: string
@@ -47,40 +47,62 @@ jobs:
         working-directory: electron
         run: npm ci
 
-      - name: Build Windows NSIS installer and unpacked app
+      - name: Build unpacked Electron app
         working-directory: electron
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --win nsis --x64 --publish never
+        run: npx electron-builder --win dir --x64 --publish never
 
-      - name: Create AyuGram-style portable ZIP
+      - name: Assemble AyuGram-style portable folder and launcher
         shell: pwsh
         run: |
-          New-Item -ItemType File -Path "electron/release/win-unpacked/portable.txt" -Force | Out-Null
-          Set-Content -Path "electron/release/win-unpacked/portable.txt" -Value "TG Bot Client portable build. Data and logs stay in the data/ and logs/ folders next to this file." -Encoding UTF8
-          Compress-Archive -Path "electron/release/win-unpacked/*" -DestinationPath "electron/release/TG-Bot-Client-Portable.zip" -Force
-          # The zip target in electron/package.json is an alias for the same unpacked layout
-          if (Test-Path "electron/release/TG-Bot-Client-*-x64.zip") {
-            Remove-Item "electron/release/TG-Bot-Client-*-x64.zip" -Force
+          $ErrorActionPreference = 'Stop'
+          $root = "dist-portable/TG-Bot-Client"
+          if (Test-Path "dist-portable") { Remove-Item -Recurse -Force "dist-portable" }
+          New-Item -ItemType Directory -Force -Path "$root/modules", "$root/tdata" | Out-Null
+          Copy-Item -Recurse -Force "electron/release/win-unpacked/*" "$root/modules/"
+          if (-not (Test-Path "$root/modules/TG-Bot-Client-Core.exe")) {
+            throw "TG-Bot-Client-Core.exe was not produced in win-unpacked"
           }
+          $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+          & $csc /nologo /target:winexe /platform:x64 /optimize+ /win32icon:electron/icon.ico /reference:System.dll /reference:System.Windows.Forms.dll /out:"$root/TG-Bot-Client.exe" electron/launcher/Launcher.cs
+          if ($LASTEXITCODE -ne 0) { throw "csc.exe failed with exit code $LASTEXITCODE" }
+          New-Item -ItemType File -Force -Path "$root/log.txt" | Out-Null
+          python electron/scripts/pack_portable.py $root electron/release/TG-Bot-Client-Portable.zip
 
       - name: Verify build outputs
         shell: bash
         run: |
           test -f dist/index.html
-          test -f electron/release/TG-Bot-Client-Setup.exe
           test -f electron/release/TG-Bot-Client-Portable.zip
-          test -f electron/release/win-unpacked/portable.txt
-          test -d electron/release/win-unpacked/resources/web
-          ls -lh electron/release/TG-Bot-Client-Setup.exe electron/release/TG-Bot-Client-Portable.zip
+          test -f dist-portable/TG-Bot-Client/TG-Bot-Client.exe
+          test -f dist-portable/TG-Bot-Client/log.txt
+          test -f dist-portable/TG-Bot-Client/modules/TG-Bot-Client-Core.exe
+          test -d dist-portable/TG-Bot-Client/tdata
+          ls -lh electron/release/TG-Bot-Client-Portable.zip dist-portable/TG-Bot-Client/TG-Bot-Client.exe
+          python - <<'PY'
+          import zipfile
+          z = zipfile.ZipFile('electron/release/TG-Bot-Client-Portable.zip')
+          names = z.namelist()
+          root_items = sorted({
+              n.split('/')[1] for n in names
+              if n.startswith('TG-Bot-Client/') and len(n.split('/')) > 1 and n.split('/')[1]
+          })
+          print('zip entries:', len(names))
+          print('root items:', root_items)
+          assert root_items == ['TG-Bot-Client.exe', 'log.txt', 'modules', 'tdata'], root_items
+          assert 'TG-Bot-Client/tdata/' in names
+          assert 'TG-Bot-Client/modules/TG-Bot-Client-Core.exe' in names
+          assert 'TG-Bot-Client/modules/resources/web/index.html' in names
+          print('portable zip layout OK')
+          PY
 
-      - name: Upload build artifacts
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: TG-Bot-Client-win
-          path: |
-            electron/release/TG-Bot-Client-Setup.exe
-            electron/release/TG-Bot-Client-Portable.zip
+          path: electron/release/TG-Bot-Client-Portable.zip
           if-no-files-found: error
 
       - name: Publish to GitHub Release
@@ -93,7 +115,7 @@ jobs:
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --title "TG Bot Client $RELEASE_TAG" --generate-notes
           fi
-          gh release upload "$RELEASE_TAG" \
-            electron/release/TG-Bot-Client-Setup.exe \
-            electron/release/TG-Bot-Client-Portable.zip \
-            --clobber
+          # Keep only the portable ZIP on the release (remove obsolete installer/zip assets)
+          gh release delete-asset "$RELEASE_TAG" TG-Bot-Client-Setup.exe -y >/dev/null 2>&1 || true
+          gh release delete-asset "$RELEASE_TAG" TG-Bot-Client-1.0.0-x64.zip -y >/dev/null 2>&1 || true
+          gh release upload "$RELEASE_TAG" electron/release/TG-Bot-Client-Portable.zip --clobber

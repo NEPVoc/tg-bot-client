@@ -827,7 +827,12 @@ export default class MTProtoSender {
       );
       if (!isBound) throw new Error('Temporary auth key binding failed');
 
-      await this.invokeDuringConnect(connection, () => this.initConnection(new Api.help.GetNearestDc()));
+      try {
+        await this.invokeDuringConnect(connection, () => this.initConnection(new Api.help.GetNearestDc()));
+      } catch (err) {
+        // Bots may not call help.GetNearestDc, but the temp key is already bound by then
+        if (!(err instanceof RPCError && err.errorMessage === 'BOT_METHOD_INVALID')) throw err;
+      }
     } catch (err) {
       await this.tempAuthKey.setKey(undefined);
       const { createdAt } = this.authKey;

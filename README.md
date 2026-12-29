@@ -54,12 +54,19 @@ npm test          # upstream Vitest suite
 
 ## Windows desktop app
 
-Each release on the [Releases](https://github.com/NEPVoc/tg-bot-client/releases) page ships two builds:
+Each release on the [Releases](https://github.com/NEPVoc/tg-bot-client/releases) page ships a single portable build: **`TG-Bot-Client-Portable.zip`**.
 
-- **Installer** — `TG-Bot-Client-Setup.exe` (NSIS wizard, choose the install folder, desktop and Start Menu shortcuts). Data and logs live in `%AppData%\TG Bot Client` (`logs\app.log` next to the data).
-- **Portable ZIP** — `TG-Bot-Client-Portable.zip`, an AyuGram-style unpacked folder. Extract it anywhere and run `TG Bot Client.exe`; your login, chats and settings stay in `data\` and logs in `logs\` right next to the executable.
+Extract it anywhere and run `TG-Bot-Client.exe`. Like AyuGram, the folder stays tidy:
 
-Both keep the signed-in bot session across restarts and support multiple bot accounts (hamburger menu → **Add Account** / switch account). Runtime logs redact bot tokens, API hashes and passwords.
+```
+TG-Bot-Client/
+  TG-Bot-Client.exe   native launcher (opens modules/TG-Bot-Client-Core.exe)
+  log.txt             runtime log, with bot tokens and API hashes redacted
+  modules/            Electron runtime, DLLs, locales and resources/web
+  tdata/              your session, chats and settings (IndexedDB/localStorage)
+```
+
+The launcher points the app at `tdata/` and `log.txt` next to it, so the bot stays signed in across restarts and multiple bot accounts (hamburger menu → **Add Account** / switch account) keep working. The log rotates at 2 MB (`log.txt.1`, `log.txt.2`). Moving the whole folder keeps everything; delete `tdata/` to start fresh.
 
 ## Deploying
 

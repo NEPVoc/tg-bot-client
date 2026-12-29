@@ -11,7 +11,7 @@ const LOOPBACK = '127.0.0.1';
 // across restarts. Falls back to a saved or ephemeral port only when it is taken.
 const DEFAULT_PORT = 47820;
 const WINDOW_BACKGROUND = '#181818';
-const LOG_FILE_NAME = 'app.log';
+const LOG_FILE_NAME = 'log.txt';
 const LOG_MAX_BYTES = 2 * 1024 * 1024;
 const LOG_MAX_FILES = 3;
 const LEGACY_USER_DATA_NAME = 'TG-Bot-Client';
@@ -246,69 +246,67 @@ function resolveWebRoot(app) {
   return path.join(__dirname, '..', 'dist');
 }
 
-// An unpacked ZIP stays in its own folder next to `portable.txt` (and has no uninstaller),
-// while the NSIS installer keeps data in %AppData%\TG Bot Client.
+// AyuGram-style portable layout:
+//   <root>/TG-Bot-Client.exe   small native launcher (sets the env vars below)
+//   <root>/modules/            Electron runtime; TG-Bot-Client-Core.exe runs from here
+//   <root>/tdata/              userData (IndexedDB / localStorage sessions)
+//   <root>/log.txt             token-redacted runtime log
 function resolveLaunchPaths({ isPackaged, execPath, appDataDir, env = process.env, resourcesPath }) {
-  const exeDir = isPackaged && execPath ? path.dirname(execPath) : (resourcesPath ? path.dirname(resourcesPath) : undefined);
+  const envDataDir = env.TG_BOT_DATA_DIR && env.TG_BOT_DATA_DIR.trim()
+    ? path.resolve(env.TG_BOT_DATA_DIR)
+    : undefined;
+  const envLogFile = env.TG_BOT_LOG_FILE && env.TG_BOT_LOG_FILE.trim()
+    ? path.resolve(env.TG_BOT_LOG_FILE)
+    : undefined;
 
-  if (!isPackaged || !exeDir) {
-    const root = exeDir || path.join(__dirname, '..');
+  if (!isPackaged || !execPath) {
+    const root = path.join(__dirname, '..');
     return {
       isPortable: false,
       mode: 'development',
       exeDir: root,
-      dataDir: undefined,
-      logDir: undefined,
+      rootDir: root,
+      dataDir: envDataDir,
+      logFile: envLogFile,
     };
   }
 
-  const portableDir = env.PORTABLE_EXECUTABLE_DIR && env.PORTABLE_EXECUTABLE_DIR.trim()
-    ? path.resolve(env.PORTABLE_EXECUTABLE_DIR)
-    : undefined;
-  const portableMarker = path.join(exeDir, 'portable.txt');
-  let hasUninstaller = false;
-  try {
-    hasUninstaller = fs.readdirSync(exeDir).some((name) => /^Uninstall.*\.exe$/i.test(name));
-  } catch {
-    // An unreadable folder cannot be a standard install directory
-  }
-  const isInstallLocation = /[\\/]Programs[\\/]TG Bot Client$/i.test(exeDir)
-    || /Program Files/i.test(exeDir);
-  const isPortable = Boolean(portableDir)
-    || fs.existsSync(portableMarker)
-    || (!hasUninstaller && !isInstallLocation);
-  const baseDir = portableDir || exeDir;
+  const exeDir = path.dirname(execPath);
+  // Launched through the root launcher: exeDir is <root>/modules; launched directly: exeDir is <root>
+  const isModulesDir = path.basename(exeDir).toLowerCase() === 'modules';
+  const rootDir = isModulesDir ? path.dirname(exeDir) : exeDir;
+  const dataDir = envDataDir || path.join(rootDir, 'tdata');
+  const logFile = envLogFile || path.join(rootDir, LOG_FILE_NAME);
 
-  if (isPortable) {
-    return {
-      isPortable: true,
-      mode: 'portable',
-      exeDir: baseDir,
-      dataDir: path.join(baseDir, 'data'),
-      logDir: path.join(baseDir, 'logs'),
-    };
-  }
-
-  const dataDir = path.join(appDataDir, APP_TITLE);
   return {
-    isPortable: false,
-    mode: 'installed',
+    isPortable: true,
+    mode: env.TG_BOT_PORTABLE === '1' ? 'portable-launcher' : 'portable',
     exeDir,
+    rootDir,
     dataDir,
-    logDir: path.join(dataDir, 'logs'),
+    logFile,
+    logDir: path.dirname(logFile),
   };
 }
 
-function migrateLegacyUserData(appDataDir, dataDir, log) {
-  if (!appDataDir || !dataDir) return;
-  const legacyDir = path.join(appDataDir, LEGACY_USER_DATA_NAME);
-  if (path.resolve(legacyDir) === path.resolve(dataDir)) return;
+function migrateLegacyUserData(appDataDir, rootDir, dataDir, log) {
+  if (!dataDir) return;
+  const legacyDirs = [];
+  if (rootDir) legacyDirs.push(path.join(rootDir, 'data'));
+  if (appDataDir) {
+    legacyDirs.push(path.join(appDataDir, APP_TITLE));
+    legacyDirs.push(path.join(appDataDir, LEGACY_USER_DATA_NAME));
+  }
   try {
     if (fs.existsSync(dataDir) && fs.readdirSync(dataDir).length > 0) return;
-    if (!fs.existsSync(legacyDir)) return;
-    fs.mkdirSync(dataDir, { recursive: true });
-    fs.cpSync(legacyDir, dataDir, { recursive: true, force: false, errorOnExist: false });
-    log?.('info', 'Migrated user data from the legacy folder', { legacyDir, dataDir });
+    for (const legacyDir of legacyDirs) {
+      if (path.resolve(legacyDir) === path.resolve(dataDir)) continue;
+      if (!fs.existsSync(legacyDir) || !fs.statSync(legacyDir).isDirectory()) continue;
+      fs.mkdirSync(dataDir, { recursive: true });
+      fs.cpSync(legacyDir, dataDir, { recursive: true, force: false, errorOnExist: false });
+      log?.('info', 'Migrated user data from the legacy folder', { legacyDir, dataDir });
+      return;
+    }
   } catch (error) {
     log?.('warn', 'Could not migrate legacy user data', { message: error.message });
   }
@@ -326,14 +324,13 @@ function redactSecrets(input) {
   return text;
 }
 
-function createLogger(logDir) {
-  let dir = logDir;
-  let filePath = dir ? path.join(dir, LOG_FILE_NAME) : undefined;
+function createLogger(logFile) {
+  const filePath = logFile;
 
   function ensureDir() {
-    if (!dir || !filePath) return false;
+    if (!filePath) return false;
     try {
-      fs.mkdirSync(dir, { recursive: true });
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
       return true;
     } catch {
       return false;
@@ -551,10 +548,10 @@ function startApp() {
     appDataDir: app.getPath('appData'),
   });
 
-  // Portable: <exeDir>/data sits next to the executable; Installed: %AppData%/TG Bot Client
+  // Portable folder layout: <root>/tdata for sessions and <root>/log.txt for the log
   const dataDir = launch.dataDir || path.join(app.getPath('appData'), APP_TITLE);
-  const logDir = launch.logDir || path.join(dataDir, 'logs');
-  const logger = createLogger(logDir);
+  const logFile = launch.logFile || path.join(dataDir, LOG_FILE_NAME);
+  const logger = createLogger(logFile);
   process.on('uncaughtException', (error) => {
     logger.log('error', 'Uncaught exception', { message: error?.message, stack: error?.stack });
   });
@@ -565,11 +562,7 @@ function startApp() {
     });
   });
 
-  if (launch.isPortable) {
-    migrateLegacyUserData(undefined, dataDir, logger);
-  } else {
-    migrateLegacyUserData(app.getPath('appData'), dataDir, logger);
-  }
+  migrateLegacyUserData(app.getPath('appData'), launch.rootDir, dataDir, logger);
 
   app.setPath('userData', dataDir);
   try {
@@ -577,14 +570,20 @@ function startApp() {
   } catch {
     // The directory is created on demand by Chromium as well
   }
+  try {
+    if (!fs.existsSync(logFile)) fs.writeFileSync(logFile, '', 'utf8');
+  } catch {
+    // Logging still creates the file on the first write when this fails
+  }
 
   logger.log('info', 'Starting app', {
     mode: launch.mode,
     version: app.getVersion(),
     electron: process.versions.electron,
     exeDir: launch.exeDir,
+    rootDir: launch.rootDir,
     dataDir,
-    logDir,
+    logFile,
   });
 
   if (!app.requestSingleInstanceLock()) {
@@ -613,8 +612,10 @@ function startApp() {
       isPortable: launch.isPortable,
       mode: launch.mode,
       dataDir,
-      logDir,
+      logDir: path.dirname(logFile),
+      logFile,
       exeDir: launch.exeDir,
+      rootDir: launch.rootDir,
       version: app.getVersion(),
     }, logger);
     mainWindow.on('closed', () => {
