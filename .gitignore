@@ -12,6 +12,16 @@ dev/perf/screenshot*
 .github/workflows/*
 !.github/workflows/deploy.yml
 !.github/workflows/release-win.yml
+!.github/workflows/release-native-win.yml
 electron/release/
 electron/web/
 dist-portable/
+build-native/
+native/release/
+native/third_party/tdjson/
+native/third_party/sqlite3/
+selftest-data/
+selftest-report.json
+demo-data/
+sqlite-amalgamation-*.zip
+sqlite_tmp/

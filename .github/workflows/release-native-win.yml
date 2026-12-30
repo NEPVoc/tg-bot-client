@@ -1,0 +1,163 @@
+name: Release Windows Native Portable ZIP (v2)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to upload the native Windows build to
+        required: false
+        default: v2.0.0
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-native-win-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-native-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download pinned TDLib tdjson.dll (v1.8.73) and verify hash
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path native\third_party\tdjson | Out-Null
+          $url = 'https://github.com/AlexXanderGrib/prebuilt-tdlib/releases/download/0.1.8.73-61f2c63/tdjson-x64.dll'
+          Invoke-WebRequest -Uri $url -OutFile native\third_party\tdjson\tdjson.dll -MaximumRetryCount 3 -RetryIntervalSec 5
+          $hash = (Get-FileHash native\third_party\tdjson\tdjson.dll -Algorithm SHA256).Hash.ToLower()
+          Write-Host "tdjson.dll sha256: $hash"
+          if ($hash -ne '7400f715e033d13e94d785f336805f5da27fd3421361854737580f14d544f944') {
+            throw "tdjson.dll hash mismatch: $hash"
+          }
+
+      - name: Download pinned SQLite amalgamation and verify hash
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'sqlite-amalgamation-3550000.zip'
+          Invoke-WebRequest -Uri "https://www.sqlite.org/2026/$zip" -OutFile $zip -MaximumRetryCount 3 -RetryIntervalSec 5
+          $zhash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($zhash -ne 'c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782') {
+            throw "sqlite zip hash mismatch: $zhash"
+          }
+          Expand-Archive -Path $zip -DestinationPath sqlite_tmp -Force
+          New-Item -ItemType Directory -Force -Path native\third_party\sqlite3 | Out-Null
+          Copy-Item sqlite_tmp\sqlite-amalgamation-3550000\sqlite3.c native\third_party\sqlite3\sqlite3.c
+          Copy-Item sqlite_tmp\sqlite-amalgamation-3550000\sqlite3.h native\third_party\sqlite3\sqlite3.h
+          $chash = (Get-FileHash native\third_party\sqlite3\sqlite3.c -Algorithm SHA256).Hash.ToLower()
+          if ($chash -ne 'd16663a4682aed21b2e595c68d94758b94c1efba655636093cf18f12b4c1df5a') {
+            throw "sqlite3.c hash mismatch: $chash"
+          }
+
+      - name: Configure (CMake, MSVC x64, static CRT)
+        run: cmake -S native -B build-native -G "Visual Studio 17 2022" -A x64
+
+      - name: Build Release
+        run: cmake --build build-native --config Release --parallel
+
+      - name: Stage AyuGram-style portable folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = 'dist-portable\TG-Bot-Client'
+          if (Test-Path dist-portable) { Remove-Item -Recurse -Force dist-portable }
+          New-Item -ItemType Directory -Force -Path "$root\modules", "$root\tdata" | Out-Null
+          if (-not (Test-Path build-native\Release\TG-Bot-Client.exe)) { throw 'TG-Bot-Client.exe was not produced' }
+          Copy-Item build-native\Release\TG-Bot-Client.exe "$root\TG-Bot-Client.exe"
+          Copy-Item native\third_party\tdjson\tdjson.dll "$root\modules\tdjson.dll"
+          New-Item -ItemType File -Force -Path "$root\log.txt" | Out-Null
+          Get-ChildItem $root | Format-Table Name, Length
+
+      - name: Selftest (TDLib engine, SQLite cache, secret masking)
+        shell: pwsh
+        env:
+          TG_BOT_DATA_DIR: ${{ github.workspace }}\selftest-data
+          TG_BOT_LOG_FILE: ${{ github.workspace }}\selftest-data\selftest.log
+        run: |
+          $p = Start-Process -FilePath 'dist-portable\TG-Bot-Client\TG-Bot-Client.exe' -ArgumentList '--selftest', "${{ github.workspace }}\selftest-report.json" -PassThru -Wait
+          Write-Host "selftest exit code: $($p.ExitCode)"
+          Get-Content selftest-report.json -Raw
+          if ($p.ExitCode -ne 0) { throw "selftest failed with exit code $($p.ExitCode)" }
+          $r = Get-Content selftest-report.json -Raw | ConvertFrom-Json
+          if (-not $r.passed) { throw 'selftest report says passed=false' }
+          $log = Get-Content selftest-data\selftest.log -Raw
+          Write-Host $log
+          if ($log -match 'my-secret-api-hash-value' -or $log -match 'AAHselftest-token') { throw 'secret leaked into log.txt' }
+
+      - name: Render UI screenshots (demo data, offscreen D2D)
+        shell: pwsh
+        env:
+          TG_BOT_DATA_DIR: ${{ github.workspace }}\demo-data
+          TG_BOT_LOG_FILE: ${{ github.workspace }}\demo-data\demo.log
+        run: |
+          $p = Start-Process -FilePath 'dist-portable\TG-Bot-Client\TG-Bot-Client.exe' -ArgumentList '--demo-shot', "${{ github.workspace }}\docs\native" -PassThru -Wait
+          Write-Host "demo-shot exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "demo-shot failed with exit code $($p.ExitCode)" }
+          Get-ChildItem docs\native | Format-Table Name, Length
+          if ((Get-ChildItem docs\native -Filter *.png).Count -lt 10) { throw 'not all screenshots were rendered' }
+
+      - name: Pack portable ZIP
+        run: python electron/scripts/pack_portable.py dist-portable/TG-Bot-Client native/release/TG-Bot-Client-Portable.zip
+
+      - name: Verify build outputs and layout
+        shell: bash
+        run: |
+          set -e
+          test -f dist-portable/TG-Bot-Client/TG-Bot-Client.exe
+          test -f dist-portable/TG-Bot-Client/log.txt
+          test -f dist-portable/TG-Bot-Client/modules/tdjson.dll
+          test -d dist-portable/TG-Bot-Client/tdata
+          test -f native/release/TG-Bot-Client-Portable.zip
+          python - <<'PY'
+          import zipfile, os
+          z = zipfile.ZipFile('native/release/TG-Bot-Client-Portable.zip')
+          names = z.namelist()
+          root_items = sorted({n.split('/')[1] for n in names if n.startswith('TG-Bot-Client/') and len(n.split('/')) > 1 and n.split('/')[1]})
+          print('zip entries:', len(names))
+          print('root items:', root_items)
+          assert root_items == ['TG-Bot-Client.exe', 'log.txt', 'modules', 'tdata'], root_items
+          assert 'TG-Bot-Client/tdata/' in names
+          assert 'TG-Bot-Client/modules/tdjson.dll' in names
+          assert len(names) <= 12, names
+          exe = z.read('TG-Bot-Client/TG-Bot-Client.exe')
+          assert exe[:2] == b'MZ', 'exe is not a PE file'
+          print('exe size:', len(exe), 'zip size:', os.path.getsize('native/release/TG-Bot-Client-Portable.zip'))
+          log = z.read('TG-Bot-Client/log.txt')
+          assert len(log) == 0, 'log.txt should start empty'
+          print('portable zip layout OK')
+          PY
+          ls -lh native/release/TG-Bot-Client-Portable.zip dist-portable/TG-Bot-Client/TG-Bot-Client.exe dist-portable/TG-Bot-Client/modules/tdjson.dll
+
+      - name: Upload portable ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TG-Bot-Client-win-native
+          path: |
+            native/release/TG-Bot-Client-Portable.zip
+            selftest-report.json
+          if-no-files-found: error
+
+      - name: Upload UI screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tg-bot-client-v2-screenshots
+          path: docs/native/*.png
+          if-no-files-found: error
+
+      - name: Publish to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag || 'v2.0.0' }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --title "TG Bot Client $RELEASE_TAG" --generate-notes
+          fi
+          gh release upload "$RELEASE_TAG" native/release/TG-Bot-Client-Portable.zip --clobber
