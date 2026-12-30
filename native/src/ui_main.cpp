@@ -593,7 +593,7 @@ void MainWindow::drawDatePill(const Palette& pal, const std::string& label, floa
 MainWindow::MsgLayout MainWindow::buildMsgLayout(const Message& m, float maxBubbleW, const ChatInfo& chat) {
   MsgLayout L;
   const float fs = static_cast<float>(app.settings.fontScale);
-  const float body = 14 * fs, small = 11.5f * fs, senderSize = 13 * fs;
+  const float body = 14 * fs, smallFs = 11.5f * fs, senderSize = 13 * fs;
   const float padX = 10, padY = 8;
   const float textMaxW = maxBubbleW - 2 * padX;
   bool showSender = !m.outgoing && chat.type != "private" && !m.senderName.empty();
@@ -608,7 +608,7 @@ MainWindow::MsgLayout MainWindow::buildMsgLayout(const Message& m, float maxBubb
     if (m.sendingState == 2) ft += "  failed";
     L.footerText = toWide(ft);
     float w = 0;
-    gfx.measure(L.footerText, small, 400, 100000, false, nullptr, &w);
+    gfx.measure(L.footerText, smallFs, 400, 100000, false, nullptr, &w);
     L.footerW = w;
     L.footerH = 16 * fs + 2;
   }
@@ -717,7 +717,7 @@ MainWindow::MsgLayout MainWindow::buildMsgLayout(const Message& m, float maxBubb
 void MainWindow::drawMessage(const Message& m, const MsgLayout& L, float x0, float areaW, float sy, const ChatInfo& chat) {
   const Palette& pal = app.palette();
   const float fs = static_cast<float>(app.settings.fontScale);
-  const float body = 14 * fs, small = 11.5f * fs, senderSize = 13 * fs;
+  const float body = 14 * fs, smallFs = 11.5f * fs, senderSize = 13 * fs;
   const float padX = 10, padY = 8;
   const float textMaxW = L.bw - 2 * padX;
   const bool out = m.outgoing;
@@ -751,15 +751,15 @@ void MainWindow::drawMessage(const Message& m, const MsgLayout& L, float x0, flo
     float total = 0;
     for (auto& p : pieces) {
       float w = 0;
-      gfx.measure(p.first, small, 400, 100000, false, nullptr, &w);
+      gfx.measure(p.first, smallFs, 400, 100000, false, nullptr, &w);
       p.first = p.first;  // keep
       total += w;
     }
     float x = rightAlign ? fx - total : fx;
     for (auto& p : pieces) {
       float w = 0;
-      gfx.measure(p.first, small, 400, 100000, false, nullptr, &w);
-      gfx.text(p.first, x, fy, w + 2, L.footerH, small, p.second, 400, 0, false, false);
+      gfx.measure(p.first, smallFs, 400, 100000, false, nullptr, &w);
+      gfx.text(p.first, x, fy, w + 2, L.footerH, smallFs, p.second, 400, 0, false, false);
       x += w;
     }
   };
@@ -873,7 +873,7 @@ void MainWindow::drawMessage(const Message& m, const MsgLayout& L, float x0, flo
     } else {
       sub += "  ·  download";
     }
-    gfx.text(toWide(sub), dx + 48, dy + 23, dw - 52, 16, small, timeCol, 400, 0, false, true);
+    gfx.text(toWide(sub), dx + 48, dy + 23, dw - 52, 16, smallFs, timeCol, 400, 0, false, true);
     hits_.push_back(Hit{HitType::MsgDoc, dx, dy, dw, L.docH, m.id});
     cy += L.docH;
     if (L.captionH > 0) {

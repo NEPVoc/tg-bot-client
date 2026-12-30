@@ -96,9 +96,9 @@ void applyUser(const Json& user, std::map<i64, UserInfo>& users) {
   u.isBot = type.str("@type") == "userTypeBot";
   const Json& photo = user.get("profile_photo");
   if (photo.isObject()) {
-    const Json& small = photo.get("small");
-    u.photoFileId = fileIdFromFileObj(small);
-    u.photoPath = fileLocalPath(small);
+    const Json& smallFile = photo.get("small");
+    u.photoFileId = fileIdFromFileObj(smallFile);
+    u.photoPath = fileLocalPath(smallFile);
   }
   auto it = users.find(u.id);
   if (it != users.end()) {
@@ -136,9 +136,9 @@ ChatInfo parseChat(const Json& chat, const std::map<i64, UserInfo>& users) {
   }
   const Json& photo = chat.get("photo");
   if (photo.isObject()) {
-    const Json& small = photo.get("small");
-    c.photoFileId = fileIdFromFileObj(small);
-    c.photoPath = fileLocalPath(small);
+    const Json& smallFile = photo.get("small");
+    c.photoFileId = fileIdFromFileObj(smallFile);
+    c.photoPath = fileLocalPath(smallFile);
   }
   c.unread = chat.i32("unread_count", 0);
   const Json& last = chat.get("last_message");
