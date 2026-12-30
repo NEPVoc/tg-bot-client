@@ -423,9 +423,9 @@ int runDemoShot(const std::wstring& dirW) {
   };
   Message m1 = mk(501, false, now - 4200, MsgKind::Text);
   m1.text = "안녕! /start 눌러줘";
-  Message m2 = mk(502, true, now - 3900, MsgKind::Text);
+  Message m2 = mk(502, true, now - 700, MsgKind::Text);
   m2.text = "오케이 바로 갈게 👌";
-  m2.editDate = now - 3800;
+  m2.editDate = now - 600;
   Message m3 = mk(503, false, now - 3000, MsgKind::Photo);
   m3.text = "이거 사진 잘 나와?";
   m3.mediaWidth = 640;
@@ -456,13 +456,13 @@ int runDemoShot(const std::wstring& dirW) {
   m8.text = "확인용 마지막 메시지입니다.";
 
   app.activeChatId = 1001;
-  app.activeMessages = {m1, m2, m3, m4, m5, m6, m7, m8};
+  app.activeMessages = {m1, m3, m4, m5, m6, m7, m2, m8};
   app.authReady = true;
   app.connectionState = "connected";
   for (const auto& m : app.activeMessages) app.store.upsertMessage(m);
   app.store.markDeleted(1001, {505}, now - 1900);
-  app.store.addEdit(1001, 502, "오케이 바로 감", 0, now - 3800);
-  app.store.addEdit(1001, 502, "오케이 바로 감 ㅋ", 0, now - 3850);
+  app.store.addEdit(1001, 502, "오케이 바로 감", now - 800, now - 700);
+  app.store.addEdit(1001, 502, "오케이 바로 감 ㅋ", now - 780, now - 750);
 
   // demo accounts for the menu / account picker
   Account a1;

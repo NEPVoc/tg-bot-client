@@ -551,10 +551,10 @@ void LoginWindow::paint(ID2D1RenderTarget* rt, int wDip, int hDip) {
   } else {
     bool hasAccounts = !app.accounts.empty();
     if (hasAccounts) {
-      Hit back{4, 24, 150, 110, 26};
+      Hit back{4, 14, 10, 116, 30};
       hits_.push_back(back);
       bool bh = hover_ == static_cast<int>(hits_.size()) - 1;
-      gfx.text(L"‹  Accounts", 24, 150, 110, 26, 13.5f * fs, bh ? pal.text : pal.accent, 500, 0, false, false, 1);
+      gfx.text(L"\u2039  Accounts", 22, 10, 116, 30, 13.5f * fs, bh ? pal.text : pal.accent, 500, 0, false, false, 1);
     }
     auto field = [&](float y, const wchar_t* label, const std::wstring& demoValue, bool masked) {
       gfx.text(label, 32, y - 22, 300, 16, 11.5f * fs, pal.textSecondary, 600, 0, false, false);

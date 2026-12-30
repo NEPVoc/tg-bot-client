@@ -816,6 +816,7 @@ void MainWindow::paintCtxMenu(const Palette& pal, float W, float H) {
 void MainWindow::paintPrefs(const Palette& pal, float W, float H) {
   const float fs = static_cast<float>(app.settings.fontScale);
   hits_.push_back(Hit{HitType::OverlayClose, 0, 0, W, H});
+  gfx.fillRect(0, 0, W, H, pal.overlay);
   float pw = std::min(760.0f, W - 32);
   float ph = std::min(716.0f, H - 32);
   float px0 = (W - pw) / 2, py0 = (H - ph) / 2;
@@ -837,19 +838,20 @@ void MainWindow::paintPrefs(const Palette& pal, float W, float H) {
   float y = py0 + 62;
 
   auto section = [&](const char* label) {
-    gfx.text(toWide(label), cx, y, cw, 18, 10.5f * fs, pal.textSecondary, 600, 0, false, false);
-    y += 26;
+    y += 10;
+    gfx.text(toWide(label), cx, y, cw, 16, 10.5f * fs, pal.textSecondary, 600, 0, false, false);
+    y += 20;
   };
   auto rowTitle = [&](const char* title, const char* sub) {
-    gfx.text(toWide(title), cx, y + 4, cw - 230, 20, 14 * fs, pal.text, 500, 0, false, true);
-    gfx.text(toWide(sub), cx, y + 24, cw - 230, 16, 11.5f * fs, pal.textSecondary, 400, 0, false, true);
+    gfx.text(toWide(title), cx, y + 2, cw - 230, 20, 14 * fs, pal.text, 500, 0, false, true);
+    gfx.text(toWide(sub), cx, y + 21, cw - 230, 16, 11.5f * fs, pal.textSecondary, 400, 0, false, true);
   };
   auto toggleRow = [&](const char* title, const char* sub, bool on, int idx) {
     rowTitle(title, sub);
-    float sx = cx + cw - 44, sy = y + 11;
+    float sx = cx + cw - 44, sy = y + 9;
     drawSwitch(sx, sy, on, pal);
     hits_.push_back(Hit{HitType::PrefToggle, sx, sy, 44, 26, 0, 0, idx});
-    y += 46;
+    y += 44;
   };
 
   section("MESSAGES");
@@ -862,7 +864,7 @@ void MainWindow::paintPrefs(const Palette& pal, float W, float H) {
     rowTitle("Theme", "Dark or light Telegram Desktop look");
     float bw = 70, bh = 28, gap = 4;
     float sx = cx + cw - (bw * 2 + gap);
-    float sy = y + 10;
+    float sy = y + 8;
     for (int i = 0; i < 2; ++i) {
       bool active = (i == 0) == app.settings.dark;
       float bx = sx + i * (bw + gap);
@@ -872,12 +874,12 @@ void MainWindow::paintPrefs(const Palette& pal, float W, float H) {
       gfx.text(i == 0 ? L"Dark" : L"Light", bx, sy, bw, bh, 12.5f * fs, active ? pal.onAccent : pal.textSecondary, 500, 1,
                false, false, 1);
     }
-    y += 46;
+    y += 44;
   }
   toggleRow("Compact Chat List", "Tighter rows in the chat list", app.settings.compactChatList, 3);
   {
     rowTitle("Font Scale", "Message and chat list text size");
-    float bx = cx + cw - 140, by = y + 9, bh = 28;
+    float bx = cx + cw - 140, by = y + 8, bh = 28;
     Hit hm{HitType::PrefFontMinus, bx, by, 28, bh};
     Hit hp{HitType::PrefFontPlus, bx + 112, by, 28, bh};
     hits_.push_back(hm);
@@ -890,7 +892,7 @@ void MainWindow::paintPrefs(const Palette& pal, float W, float H) {
     gfx.text(L"+", bx + 112, by, 28, bh, 16 * fs, pal.text, 500, 1, false, false, 1);
     std::wstring pct = toWide(std::to_string(static_cast<int>(std::lround(app.settings.fontScale * 100)))) + L"%";
     gfx.text(pct, bx + 28, by, 84, bh, 13 * fs, pal.text, 500, 1, false, false, 1);
-    y += 46;
+    y += 44;
   }
 
   section("TIMESTAMPS & IDS");
@@ -900,18 +902,18 @@ void MainWindow::paintPrefs(const Palette& pal, float W, float H) {
   section("DATA");
   {
     rowTitle("Deleted & Edited Messages", "Inspect saved deleted messages and edit history across chats");
-    float bw = 86, bh = 30, bx = cx + cw - bw, by = y + 8;
+    float bw = 86, bh = 30, bx = cx + cw - bw, by = y + 7;
     Hit h{HitType::PrefOpenDeleted, bx, by, bw, bh};
     hits_.push_back(h);
     bool hov = hover_ == static_cast<int>(hits_.size()) - 1;
     gfx.fillRect(bx, by, bw, bh, hov ? pal.btnHover : pal.fieldBg, 8);
     gfx.text(L"Open", bx, by, bw, bh, 12.5f * fs, pal.accent, 600, 1, false, false, 1);
-    y += 46;
+    y += 44;
   }
   {
     rowTitle("Export Local Chat History", "Save everything in tdata/ to a JSON or TXT file");
     float bw = 64, bh = 30, gap = 6;
-    float bx = cx + cw - (bw * 2 + gap), by = y + 8;
+    float bx = cx + cw - (bw * 2 + gap), by = y + 7;
     Hit hj{HitType::PrefExportJson, bx, by, bw, bh};
     Hit ht{HitType::PrefExportTxt, bx + bw + gap, by, bw, bh};
     hits_.push_back(hj);
@@ -922,17 +924,17 @@ void MainWindow::paintPrefs(const Palette& pal, float W, float H) {
     gfx.fillRect(bx + bw + gap, by, bw, bh, hvT ? pal.btnHover : pal.fieldBg, 8);
     gfx.text(L"JSON", bx, by, bw, bh, 12.5f * fs, pal.accent, 600, 1, false, false, 1);
     gfx.text(L"TXT", bx + bw + gap, by, bw, bh, 12.5f * fs, pal.accent, 600, 1, false, false, 1);
-    y += 46;
+    y += 44;
   }
   {
     rowTitle("Data Folder", "Location: tdata/ next to the executable");
-    float bw = 108, bh = 30, bx = cx + cw - bw, by = y + 8;
+    float bw = 108, bh = 30, bx = cx + cw - bw, by = y + 7;
     Hit h{HitType::PrefOpenData, bx, by, bw, bh};
     hits_.push_back(h);
     bool hov = hover_ == static_cast<int>(hits_.size()) - 1;
     gfx.fillRect(bx, by, bw, bh, hov ? pal.btnHover : pal.fieldBg, 8);
     gfx.text(L"Open Folder", bx, by, bw, bh, 12.5f * fs, pal.accent, 600, 1, false, false, 1);
-    y += 46;
+    y += 44;
   }
 
   // Footer
@@ -953,6 +955,7 @@ void MainWindow::paintPrefs(const Palette& pal, float W, float H) {
 void MainWindow::paintDeletedViewer(const Palette& pal, float W, float H) {
   const float fs = static_cast<float>(app.settings.fontScale);
   hits_.push_back(Hit{HitType::OverlayClose, 0, 0, W, H});
+  gfx.fillRect(0, 0, W, H, pal.overlay);
   float pw = std::min(780.0f, W - 32);
   float ph = std::min(620.0f, H - 32);
   float px0 = (W - pw) / 2, py0 = (H - ph) / 2;
@@ -1040,6 +1043,7 @@ void MainWindow::paintDeletedViewer(const Palette& pal, float W, float H) {
 void MainWindow::paintMessageInfo(const Palette& pal, float W, float H) {
   const float fs = static_cast<float>(app.settings.fontScale);
   hits_.push_back(Hit{HitType::OverlayClose, 0, 0, W, H});
+  gfx.fillRect(0, 0, W, H, pal.overlay);
   float pw = std::min(620.0f, W - 32);
   float ph = std::min(560.0f, H - 32);
   float px0 = (W - pw) / 2, py0 = (H - ph) / 2;
@@ -1148,6 +1152,7 @@ void MainWindow::paintMessageInfo(const Palette& pal, float W, float H) {
 void MainWindow::paintEditHistory(const Palette& pal, float W, float H) {
   const float fs = static_cast<float>(app.settings.fontScale);
   hits_.push_back(Hit{HitType::OverlayClose, 0, 0, W, H});
+  gfx.fillRect(0, 0, W, H, pal.overlay);
   float pw = std::min(660.0f, W - 32);
   float ph = std::min(560.0f, H - 32);
   float px0 = (W - pw) / 2, py0 = (H - ph) / 2;
@@ -1183,9 +1188,7 @@ void MainWindow::paintEditHistory(const Palette& pal, float W, float H) {
   i64 curEdit = m ? m->editDate : row.editDate;
   entries.push_back(Entry{std::string("Current version  ·  ") + (curEdit ? formatFullDate(curEdit) : "original"), currentText, 0});
   for (auto it = edits.rbegin(); it != edits.rend(); ++it) {
-    entries.push_back(Entry{std::string("Saved ") + formatFullDate(it->savedAt) +
-                                (it->editDate ? "  ·  previous edit " + formatFullDate(it->editDate) : "  ·  original"),
-                            it->text, 0});
+    entries.push_back(Entry{std::string("Saved ") + formatFullDate(it->savedAt), it->text, 0});
   }
 
   gfx.pushClip(px0 + 10, py0 + 84, pw - 20, ph - 84 - 60);
@@ -1226,6 +1229,7 @@ void MainWindow::paintEditHistory(const Palette& pal, float W, float H) {
 void MainWindow::paintAbout(const Palette& pal, float W, float H) {
   const float fs = static_cast<float>(app.settings.fontScale);
   hits_.push_back(Hit{HitType::OverlayClose, 0, 0, W, H});
+  gfx.fillRect(0, 0, W, H, pal.overlay);
   float pw = 460, ph = 260;
   float px0 = (W - pw) / 2, py0 = (H - ph) / 2;
   drawPanelBase(px0, py0, pw, ph, pal);

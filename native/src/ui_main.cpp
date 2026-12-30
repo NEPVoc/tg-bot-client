@@ -444,12 +444,14 @@ void MainWindow::paintSidebar(const Palette& pal, float sw, float H) {
         float by = y + rowH - 20;
         std::wstring badge = c.unread > 99 ? L"99+" : toWide(std::to_string(c.unread));
         float bw = badge.size() > 2 ? 30.0f : 20.0f;
-        gfx.fillRect(sw - 12 - bw, by, bw, 20, selected ? pal.badgeBg : pal.badgeBg, 10);
-        gfx.text(badge, sw - 12 - bw, by, bw, 20, 11 * fs, pal.badgeText, 600, 1, false, false, 1);
+        Color badgeBg = selected && !app.settings.dark ? pal.onAccent : pal.badgeBg;
+        Color badgeFg = selected && !app.settings.dark ? pal.switchOn : pal.badgeText;
+        gfx.fillRect(sw - 12 - bw, by, bw, 20, badgeBg, 10);
+        gfx.text(badge, sw - 12 - bw, by, bw, 20, 11 * fs, badgeFg, 600, 1, false, false, 1);
       }
       if (app.settings.showIds) {
-        gfx.text(toWide("#" + std::to_string(c.id)), tx, y + rowH - 16, 120, 14, 10.5f * fs,
-                 selected ? rgba(0xFF, 0xFF, 0xFF, 0x99) : pal.textMuted, 400, 0, false, true);
+        gfx.text(toWide("#" + std::to_string(c.id)), sw - 78, y + (app.settings.compactChatList ? 23.0f : 31.0f), 64, 14,
+                 10.5f * fs, selected ? rgba(0xFF, 0xFF, 0xFF, 0x99) : pal.textMuted, 400, 2, false, true);
       }
       y += rowH;
     }
