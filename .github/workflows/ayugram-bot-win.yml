@@ -1,4 +1,4 @@
-name: AyuGram Bot Client (Windows x64)
+name: TG Bot Client (Windows x64)
 
 on:
   workflow_dispatch:
