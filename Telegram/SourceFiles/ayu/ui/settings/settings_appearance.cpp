@@ -414,7 +414,9 @@ const auto kMeta = BuildHelper({
 	auto ayu = AyuSectionBuilder(builder);
 
 	builder.addSkip();
-	BuildAppIcon(builder, ayu);
+	if (!builder.session()->isBot()) {
+		BuildAppIcon(builder, ayu);
+	}
 	BuildAvatarCorners(builder, ayu);
 	BuildAppearance(builder, ayu);
 	BuildChatFolders(builder, ayu);
