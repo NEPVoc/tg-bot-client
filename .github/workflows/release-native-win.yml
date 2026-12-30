@@ -55,11 +55,16 @@ jobs:
             throw "sqlite3.c hash mismatch: $chash"
           }
 
-      - name: Configure (CMake, MSVC x64, static CRT)
-        run: cmake -S native -B build-native -G "Visual Studio 17 2022" -A x64
+      - name: Set up MSVC x64 environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure (CMake, Ninja, MSVC x64, static CRT)
+        run: cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
 
       - name: Build Release
-        run: cmake --build build-native --config Release --parallel
+        run: cmake --build build-native --parallel
 
       - name: Stage AyuGram-style portable folder
         shell: pwsh
@@ -68,8 +73,9 @@ jobs:
           $root = 'dist-portable\TG-Bot-Client'
           if (Test-Path dist-portable) { Remove-Item -Recurse -Force dist-portable }
           New-Item -ItemType Directory -Force -Path "$root\modules", "$root\tdata" | Out-Null
-          if (-not (Test-Path build-native\Release\TG-Bot-Client.exe)) { throw 'TG-Bot-Client.exe was not produced' }
-          Copy-Item build-native\Release\TG-Bot-Client.exe "$root\TG-Bot-Client.exe"
+          $exe = @('build-native\TG-Bot-Client.exe', 'build-native\Release\TG-Bot-Client.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exe) { throw 'TG-Bot-Client.exe was not produced' }
+          Copy-Item $exe "$root\TG-Bot-Client.exe"
           Copy-Item native\third_party\tdjson\tdjson.dll "$root\modules\tdjson.dll"
           New-Item -ItemType File -Force -Path "$root\log.txt" | Out-Null
           Get-ChildItem $root | Format-Table Name, Length
