@@ -45,10 +45,9 @@ jobs:
 
       - name: Prepare directories.
         run: |
-          mkdir D:\TBuild\Libraries
-          mklink /d %GITHUB_WORKSPACE%\TBuild D:\TBuild
-          echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
-          echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
+          if not exist D:\TBuild\Libraries mkdir D:\TBuild\Libraries
+          echo TBUILD=D:\TBuild>>%GITHUB_ENV%
+          echo LibrariesPath=D:\TBuild\Libraries\win64>>%GITHUB_ENV%
 
       - name: Get repository name.
         shell: bash
@@ -59,7 +58,14 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 1
-          path: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
+          path: repo
+
+      - name: Move repository to short path.
+        run: |
+          if exist D:\TBuild\%REPO_NAME% rmdir /s /q D:\TBuild\%REPO_NAME%
+          move /Y "%GITHUB_WORKSPACE%\repo" "D:\TBuild\%REPO_NAME%"
+          if errorlevel 1 exit /b 1
+          if not exist "D:\TBuild\%REPO_NAME%\Telegram\configure.bat" exit /b 1
 
       - name: First set up.
         shell: bash
@@ -113,7 +119,7 @@ jobs:
       - name: Configure.
         run: |
           cd %TBUILD%\%REPO_NAME%\Telegram
-          call configure.bat -G "Ninja Multi-Config" -D TDESKTOP_API_ID=2040 -D TDESKTOP_API_HASH=b18441a1ff607e10a989891a5462e627 -D CMAKE_CONFIGURATION_TYPES=Release -D CMAKE_COMPILE_WARNING_AS_ERROR=OFF
+          call configure.bat -G "Ninja Multi-Config" -D TDESKTOP_API_ID=2040 -D TDESKTOP_API_HASH=b18441a1ff607e10a989891a5462e627 -D CMAKE_CONFIGURATION_TYPES=Release -D CMAKE_COMPILE_WARNING_AS_ERROR=OFF -D CMAKE_OBJECT_PATH_MAX=200
 
       - name: Telegram Desktop build.
         run: |
