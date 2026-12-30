@@ -121,6 +121,7 @@ jobs:
 
       - name: Stage portable folder.
         shell: pwsh
+        working-directory: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
         run: |
           $ErrorActionPreference = 'Stop'
           $out = 'out\Release'
@@ -136,28 +137,31 @@ jobs:
 
       - name: Pack portable ZIP.
         shell: pwsh
+        working-directory: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
         run: python tools/ci/pack_zip.py artifact/TG-Bot-Client TG-Bot-Client-Portable.zip
 
       - name: Verify portable ZIP.
         shell: bash
+        working-directory: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
         run: python tools/ci/verify_zip.py TG-Bot-Client-Portable.zip
 
       - name: Upload build artifact.
         uses: actions/upload-artifact@v7
         with:
           name: TG-Bot-Client-win-x64-v3
-          path: TG-Bot-Client-Portable.zip
+          path: ${{ env.TBUILD }}\${{ env.REPO_NAME }}\TG-Bot-Client-Portable.zip
           if-no-files-found: error
 
       - name: Publish to GitHub Release.
         if: ${{ inputs.release_tag != '' }}
         shell: bash
+        working-directory: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --title "TG Bot Client $RELEASE_TAG" --generate-notes
+            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "TG Bot Client $RELEASE_TAG" --generate-notes
           fi
           gh release upload "$RELEASE_TAG" TG-Bot-Client-Portable.zip --clobber
