@@ -14,6 +14,7 @@
 #include "base/platform/base_platform_info.h"
 #include "core/application.h"
 #include "lang/lang_text_entity.h"
+#include "main/main_session.h"
 #include "platform/platform_translate_provider.h"
 #include "settings/settings_builder.h"
 #include "settings/settings_common.h"
@@ -168,16 +169,18 @@ void BuildQoLToggles(SectionBuilder &builder, AyuSectionBuilder &ayu) {
 	builder.addSubsectionTitle(tr::ayu_CategoryGeneral());
 
 	const auto controller = builder.controller();
-	ayu.addToggle({
-		.id = u"ayu/disableStories"_q,
-		.altIds = { u"ayu/hideStories"_q },
-		.title = tr::ayu_DisableStories(),
-		.getter = [=] { return settings->disableStories(); },
-		.setter = [=](bool enabled) {
-			AyuSettings::getInstance().setDisableStories(enabled);
-			ShowRestartPrompt(controller);
-		},
-	});
+	if (!builder.session()->isBot()) { // Stories are a user-only feature.
+		ayu.addToggle({
+			.id = u"ayu/disableStories"_q,
+			.altIds = { u"ayu/hideStories"_q },
+			.title = tr::ayu_DisableStories(),
+			.getter = [=] { return settings->disableStories(); },
+			.setter = [=](bool enabled) {
+				AyuSettings::getInstance().setDisableStories(enabled);
+				ShowRestartPrompt(controller);
+			},
+		});
+	}
 
 	ayu.addSettingToggle({
 		.id = u"ayu/disableOpenLinkWarning"_q,

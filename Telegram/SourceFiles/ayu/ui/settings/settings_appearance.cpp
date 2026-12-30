@@ -261,12 +261,14 @@ void BuildChatFolders(SectionBuilder &builder, AyuSectionBuilder &ayu) {
 void BuildTrayElements(SectionBuilder &builder, AyuSectionBuilder &ayu) {
 	builder.addSubsectionTitle(tr::ayu_TrayElementsHeader());
 
-	ayu.addSettingToggle({
-		.id = u"ayu/showGhostToggleInTray"_q,
-		.title = tr::ayu_EnableGhostModeTray(),
-		.getter = &AyuSettings::showGhostToggleInTray,
-		.setter = &AyuSettings::setShowGhostToggleInTray,
-	});
+	if (!builder.session()->isBot()) {
+		ayu.addSettingToggle({
+			.id = u"ayu/showGhostToggleInTray"_q,
+			.title = tr::ayu_EnableGhostModeTray(),
+			.getter = &AyuSettings::showGhostToggleInTray,
+			.setter = &AyuSettings::setShowGhostToggleInTray,
+		});
+	}
 
 #if defined Q_OS_WIN || defined Q_OS_MAC
 	ayu.addSettingToggle({
@@ -282,6 +284,8 @@ void BuildTrayElements(SectionBuilder &builder, AyuSectionBuilder &ayu) {
 
 void BuildDrawerElements(SectionBuilder &builder, AyuSectionBuilder &ayu) {
 	builder.addSubsectionTitle(tr::ayu_DrawerElementsHeader());
+
+	const auto bot = builder.session()->isBot();
 
 	ayu.addSettingToggle({
 		.id = u"ayu/showMyProfileInDrawer"_q,
@@ -302,56 +306,58 @@ void BuildDrawerElements(SectionBuilder &builder, AyuSectionBuilder &ayu) {
 		});
 	}
 
-	ayu.addSettingToggle({
-		.id = u"ayu/showNewGroupInDrawer"_q,
-		.title = tr::lng_create_group_title(),
-		.getter = &AyuSettings::showNewGroupInDrawer,
-		.setter = &AyuSettings::setShowNewGroupInDrawer,
-		.icon = { &st::menuIconGroups },
-	});
-	ayu.addSettingToggle({
-		.id = u"ayu/showNewChannelInDrawer"_q,
-		.title = tr::lng_create_channel_title(),
-		.getter = &AyuSettings::showNewChannelInDrawer,
-		.setter = &AyuSettings::setShowNewChannelInDrawer,
-		.icon = { &st::menuIconChannel },
-	});
-	ayu.addSettingToggle({
-		.id = u"ayu/showContactsInDrawer"_q,
-		.title = tr::lng_menu_contacts(),
-		.getter = &AyuSettings::showContactsInDrawer,
-		.setter = &AyuSettings::setShowContactsInDrawer,
-		.icon = { &st::menuIconUserShow },
-	});
-	ayu.addSettingToggle({
-		.id = u"ayu/showCallsInDrawer"_q,
-		.title = tr::lng_menu_calls(),
-		.getter = &AyuSettings::showCallsInDrawer,
-		.setter = &AyuSettings::setShowCallsInDrawer,
-		.icon = { &st::menuIconPhone },
-	});
-	ayu.addSettingToggle({
-		.id = u"ayu/showSavedMessagesInDrawer"_q,
-		.title = tr::lng_saved_messages(),
-		.getter = &AyuSettings::showSavedMessagesInDrawer,
-		.setter = &AyuSettings::setShowSavedMessagesInDrawer,
-		.icon = { &st::menuIconSavedMessages },
-	});
-	ayu.addSettingToggle({
-		.id = u"ayu/showLReadToggleInDrawer"_q,
-		.title = tr::ayu_LReadMessages(),
-		.getter = &AyuSettings::showLReadToggleInDrawer,
-		.setter = &AyuSettings::setShowLReadToggleInDrawer,
-		.icon = { &st::ayuLReadMenuIcon },
-	});
-	ayu.addSettingToggle({
-		.id = u"ayu/showSReadToggleInDrawer"_q,
-		.title = tr::ayu_SReadMessages(),
-		.getter = &AyuSettings::showSReadToggleInDrawer,
-		.setter = &AyuSettings::setShowSReadToggleInDrawer,
-		.icon = { &st::ayuSReadMenuIcon },
-	});
-	if (controller && controller->session().appConfig().walletAvailable()) {
+	if (!bot) {
+		ayu.addSettingToggle({
+			.id = u"ayu/showNewGroupInDrawer"_q,
+			.title = tr::lng_create_group_title(),
+			.getter = &AyuSettings::showNewGroupInDrawer,
+			.setter = &AyuSettings::setShowNewGroupInDrawer,
+			.icon = { &st::menuIconGroups },
+		});
+		ayu.addSettingToggle({
+			.id = u"ayu/showNewChannelInDrawer"_q,
+			.title = tr::lng_create_channel_title(),
+			.getter = &AyuSettings::showNewChannelInDrawer,
+			.setter = &AyuSettings::setShowNewChannelInDrawer,
+			.icon = { &st::menuIconChannel },
+		});
+		ayu.addSettingToggle({
+			.id = u"ayu/showContactsInDrawer"_q,
+			.title = tr::lng_menu_contacts(),
+			.getter = &AyuSettings::showContactsInDrawer,
+			.setter = &AyuSettings::setShowContactsInDrawer,
+			.icon = { &st::menuIconUserShow },
+		});
+		ayu.addSettingToggle({
+			.id = u"ayu/showCallsInDrawer"_q,
+			.title = tr::lng_menu_calls(),
+			.getter = &AyuSettings::showCallsInDrawer,
+			.setter = &AyuSettings::setShowCallsInDrawer,
+			.icon = { &st::menuIconPhone },
+		});
+		ayu.addSettingToggle({
+			.id = u"ayu/showSavedMessagesInDrawer"_q,
+			.title = tr::lng_saved_messages(),
+			.getter = &AyuSettings::showSavedMessagesInDrawer,
+			.setter = &AyuSettings::setShowSavedMessagesInDrawer,
+			.icon = { &st::menuIconSavedMessages },
+		});
+		ayu.addSettingToggle({
+			.id = u"ayu/showLReadToggleInDrawer"_q,
+			.title = tr::ayu_LReadMessages(),
+			.getter = &AyuSettings::showLReadToggleInDrawer,
+			.setter = &AyuSettings::setShowLReadToggleInDrawer,
+			.icon = { &st::ayuLReadMenuIcon },
+		});
+		ayu.addSettingToggle({
+			.id = u"ayu/showSReadToggleInDrawer"_q,
+			.title = tr::ayu_SReadMessages(),
+			.getter = &AyuSettings::showSReadToggleInDrawer,
+			.setter = &AyuSettings::setShowSReadToggleInDrawer,
+			.icon = { &st::ayuSReadMenuIcon },
+		});
+	}
+	if (!bot && controller && controller->session().appConfig().walletAvailable()) {
 		ayu.addSettingToggle({
 			.id = u"ayu/showMoneyInDrawer"_q,
 			.title = tr::lng_wallet_menu(),
@@ -360,7 +366,7 @@ void BuildDrawerElements(SectionBuilder &builder, AyuSectionBuilder &ayu) {
 			.icon = { &st::walletMenuIcon },
 		});
 	}
-	if (controller && Api::NewsAvailable(&controller->session())) {
+	if (!bot && controller && Api::NewsAvailable(&controller->session())) {
 		ayu.addSettingToggle({
 			.id = u"ayu/showNewsInDrawer"_q,
 			.title = tr::lng_menu_news(),
@@ -376,13 +382,15 @@ void BuildDrawerElements(SectionBuilder &builder, AyuSectionBuilder &ayu) {
 		.setter = &AyuSettings::setShowNightModeToggleInDrawer,
 		.icon = { &st::menuIconNightMode },
 	});
-	ayu.addSettingToggle({
-		.id = u"ayu/showGhostToggleInDrawer"_q,
-		.title = tr::ayu_GhostModeToggle(),
-		.getter = &AyuSettings::showGhostToggleInDrawer,
-		.setter = &AyuSettings::setShowGhostToggleInDrawer,
-		.icon = { &st::ayuGhostIcon },
-	});
+	if (!bot) {
+		ayu.addSettingToggle({
+			.id = u"ayu/showGhostToggleInDrawer"_q,
+			.title = tr::ayu_GhostModeToggle(),
+			.getter = &AyuSettings::showGhostToggleInDrawer,
+			.setter = &AyuSettings::setShowGhostToggleInDrawer,
+			.icon = { &st::ayuGhostIcon },
+		});
+	}
 
 #if defined Q_OS_WIN || defined Q_OS_MAC
 	ayu.addSettingToggle({

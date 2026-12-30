@@ -707,13 +707,17 @@ void BuildOther(SectionBuilder &builder, AyuSectionBuilder &ayu) {
 const auto kMeta = BuildHelper({
 	.id = AyuGhost::Id(),
 	.parentId = AyuMain::Id(),
-	.title = u"AyuGram"_q,
+	.title = u"Bot Features"_q,
 	.icon = &st::menuIconGroupReactions,
 }, [](SectionBuilder &builder) {
 	auto ayu = AyuSectionBuilder(builder);
 
-	builder.addSkip();
-	BuildGhostEssentials(builder);
+	// Ghost mode, read receipts, online hiding and scheduled sending
+	// are user-only features: hide them for bot accounts.
+	if (!builder.session()->isBot()) {
+		builder.addSkip();
+		BuildGhostEssentials(builder);
+	}
 
 	builder.addSkip();
 	BuildSpyEssentials(builder, ayu);
@@ -726,7 +730,7 @@ const auto kMeta = BuildHelper({
 } // namespace
 
 rpl::producer<QString> AyuGhost::title() {
-	return rpl::single(u"AyuGram"_q);
+	return rpl::single(u"Bot Features"_q);
 }
 
 AyuGhost::AyuGhost(

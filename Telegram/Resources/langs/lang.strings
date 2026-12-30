@@ -9636,7 +9636,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 // AyuGram keys generated
 
-"ayu_AyuPreferences" = "AyuGram Preferences";
+"ayu_AyuPreferences" = "TG Bot Preferences";
 "ayu_DocsText" = "Documentation";
 "ayu_CategoryGeneral" = "General";
 "ayu_CategoryAppearance" = "Appearance";
@@ -9668,9 +9668,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "ayu_SendWithoutSoundByDefaultDescription" = "Sends outgoing messages without sound by default.";
 "ayu_SuggestGhostModeBeforeViewingStory" = "Story Ghost Mode Alert";
 "ayu_SuggestGhostModeBeforeViewingStoryDescription" = "Displays an alert before opening a story, suggesting you enable Ghost Mode.";
-"ayu_SpyEssentialsHeader" = "Spy essentials";
+"ayu_SpyEssentialsHeader" = "Message Saving";
 "ayu_SaveDeletedMessages" = "Save Deleted Messages";
-"ayu_SaveMessagesHistory" = "Save Edits History";
+"ayu_SaveMessagesHistory" = "Save Edit History";
 "ayu_MessageSavingSaveMedia" = "Save Attachments";
 "ayu_MessageSavingSaveMediaHint" = "Configure chats & limits";
 "ayu_MessageSavingSaveMediaInPrivateChats" = "Private Chats";
@@ -10047,8 +10047,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "ayu_OfficialResourcePopup" = "**{item}** is the official resource of **exteraGram** or **AyuGram**.";
 "ayu_MutualContactInfo" = "This contact is mutual.";
 "ayu_SessionInfoOfficialApp" = "Official app";
-"ayu_SettingsWatermark" = "AyuGram is developed and maintained by Radolyn Labs.";
-"ayu_SettingsDescription" = "Telegram Desktop fork focused on customization and ToS-breaking features.";
+"ayu_SettingsWatermark" = "TG Bot Client is based on AyuGram Desktop and Telegram Desktop (GPL-3.0).";
+"ayu_SettingsDescription" = "Preferences for your bot account in TG Bot Client.";
 "ayu_ConfirmationSticker" = "Do you want to send this sticker?";
 "ayu_ConfirmationGIF" = "Do you want to send this GIF?";
 "ayu_ConfirmationVoice" = "Do you want to send this voice message?";

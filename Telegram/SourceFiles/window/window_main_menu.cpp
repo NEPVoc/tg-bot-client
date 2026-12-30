@@ -948,7 +948,7 @@ void MainMenu::setupMenu() {
 
 	}
 
-	if (settings.showGhostToggleInDrawer()) {
+	if (!bot && settings.showGhostToggleInDrawer()) {
 		const auto session = &controller->session();
 		auto ghostActiveChanges = settings.useGlobalGhostModeValue(
 		) | rpl::map([=](bool) {

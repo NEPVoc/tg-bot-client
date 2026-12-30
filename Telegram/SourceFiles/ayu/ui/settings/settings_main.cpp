@@ -16,6 +16,7 @@
 #include "ayu/ui/ayu_logo.h"
 #include "ayu/ayu_settings.h"
 #include "core/version.h"
+#include "main/main_session.h"
 #include "data/data_chat_participant_status.h"
 #include "settings/sections/settings_main.h"
 #include "settings/settings_builder.h"
@@ -72,8 +73,10 @@ void BuildVersionInfo(SectionBuilder &builder) {
 			.widget = object_ptr<Ui::FlatLabel>(
 				ctx.container,
 				rpl::single(
-					u"AyuGram Desktop v"_q
-						+ QString::fromLatin1(AppVersionStr)),
+					u"TG Bot Client v3.0.0"_q
+						+ u" (AyuGram Desktop "_q
+						+ QString::fromLatin1(AppVersionStr)
+						+ u")"_q),
 				st::boxTitle),
 			.align = style::al_top,
 		};
@@ -103,7 +106,10 @@ void BuildCategories(SectionBuilder &builder) {
 	builder.addSubsectionTitle(tr::ayu_CategoriesHeader());
 
 	builder.addSectionButton({
-		.title = rpl::single(u"AyuGram"_q),
+		.title = rpl::single(
+			builder.session()->isBot()
+				? u"Bot Features"_q
+				: u"AyuGram"_q),
 		.targetSection = AyuGhost::Id(),
 		.icon = { &st::menuIconGroupReactions },
 	});
@@ -199,7 +205,9 @@ const auto kMeta = BuildHelper({
 	builder.addSkip();
 	BuildVersionInfo(builder);
 	BuildCategories(builder);
-	BuildLinks(builder);
+	if (!builder.session()->isBot()) {
+		BuildLinks(builder);
+	}
 });
 
 } // namespace

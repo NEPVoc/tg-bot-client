@@ -23,6 +23,26 @@ namespace {
 constexpr auto kMinSponsoredQueryLength = 4;
 constexpr auto kTypedLimit = 50;
 
+[[nodiscard]] bool LooksLikeUsername(const QString &value) {
+	if (value.size() < 3 || value.size() > 32) {
+		return false;
+	}
+	auto letters = 0;
+	for (const auto ch : value) {
+		const auto c = ch.unicode();
+		const auto alpha = (c >= 'a' && c <= 'z')
+			|| (c >= 'A' && c <= 'Z');
+		const auto digit = (c >= '0' && c <= '9');
+		if (!alpha && !digit && c != '_') {
+			return false;
+		}
+		if (alpha) {
+			++letters;
+		}
+	}
+	return letters > 0;
+}
+
 } // namespace
 
 PeerSearch::PeerSearch(not_null<Main::Session*> session, Type type)
@@ -58,7 +78,8 @@ void PeerSearch::request(
 	}
 	cache.requested = true;
 	cache.result.query = _query;
-	if (_type != Type::WithSponsored
+	if (_session->isBot()
+		|| _type != Type::WithSponsored
 		|| _query.size() < kMinSponsoredQueryLength) {
 		cache.sponsoredReady = true;
 	} else {
@@ -67,7 +88,45 @@ void PeerSearch::request(
 	requestPeers();
 }
 
+void PeerSearch::requestPeersForBot() {
+	// Bots cannot call contacts.search, so resolve an exact @username
+	// through contacts.resolveUsername instead.
+	const auto trimmed = _query.trimmed();
+	const auto username = trimmed.startsWith(u"@"_q)
+		? trimmed.mid(1)
+		: trimmed;
+	if (!LooksLikeUsername(username)) {
+		const auto requestId = mtpRequestId(0);
+		_peerRequests.emplace(requestId, _query);
+		finishPeers(requestId, PeerSearchResult{});
+		return;
+	}
+	const auto requestId = _session->api().request(MTPcontacts_ResolveUsername(
+		MTP_flags(0),
+		MTP_string(username),
+		MTP_string()
+	)).done([=](const MTPcontacts_ResolvedPeer &result, mtpRequestId id) {
+		auto parsed = PeerSearchResult();
+		result.match([&](const MTPDcontacts_resolvedPeer &data) {
+			_session->data().processUsers(data.vusers());
+			_session->data().processChats(data.vchats());
+			const auto peerId = peerFromMTP(data.vpeer());
+			if (peerId) {
+				parsed.peers.push_back(_session->data().peer(peerId));
+			}
+		});
+		finishPeers(id, std::move(parsed));
+	}).fail([=](const MTP::Error &, mtpRequestId id) {
+		finishPeers(id, PeerSearchResult{});
+	}).send();
+	_peerRequests.emplace(requestId, _query);
+}
+
 void PeerSearch::requestPeers() {
+	if (_session->isBot()) {
+		requestPeersForBot();
+		return;
+	}
 	using Flag = MTPcontacts_Search::Flag;
 	const auto flags = (_type == Type::Channels)
 		? Flag::f_broadcasts

@@ -1,156 +1,90 @@
-# AyuGram
+Built with **Claude Opus 5.6**.
 
-![AyuGram Logo](.github/AyuGram.png) ![AyuChan](.github/AyuChan.png)
+# TG Bot Client (v3.0.0)
 
-[ English  |   [Русский](README-RU.md) ]
+A Telegram client for **bot accounts**, built directly on the real **Telegram Desktop / AyuGram Desktop C++/Qt source code** — the exact original Telegram Desktop interface, not a re-created look-alike.
 
-## Features
+Sign in with a bot token from [@BotFather](https://t.me/BotFather) and use your bot in the real Telegram Desktop UI, with the AyuGram extras that work for bots (deleted message saving, edit history, message seconds, peer IDs, regex filters and more).
 
-- Full ghost mode (flexible)
-- Messages history
-- Anti-recall
-- Font customization
-- Streamer mode
-- Local Telegram Premium
-- Translator
-- Media preview & quick reaction on force click (macOS)
-- Enhanced appearance
+| | v1.0.0 (legacy) | v2.0.0 (native) | **v3.0.0 (original AyuGram Desktop fork)** |
+|---|---|---|---|
+| UI | Telegram Web A (Electron) | custom Win32 + Direct2D | **100% original Telegram Desktop / AyuGram Desktop Qt UI** |
+| Engine | WebSocket MTProto | TDLib 1.8.73 | **original tdesktop MTProto engine (C++/Qt)** |
+| Login | bot token | bot token | **phone/QR (original) + "Log in as a bot" (bot token)** |
+| Extras | — | deleted/edit history (custom) | **AyuGram anti-delete, edit history, filters, preferences** |
 
-And many more. Check out our [Documentation](https://docs.ayugram.one/desktop/).
+## Download
 
-<h3>
-  <details>
-    <summary>Preview</summary>
-    <table>
-      <tr>
-        <td><img src='.github/demos/demo1.png' width='268' alt='Preferences'></td>
-        <td><img src='.github/demos/demo2.png' width='268' alt='AyuGram Options'></td>
-        <td><img src='.github/demos/demo3.png' width='268' alt='Message Filters'></td>
-      </tr>
-      <tr>
-        <td><img src='.github/demos/demo4.png' width='268' alt='Appearance'></td>
-        <td><img src='.github/demos/demo5.png' width='268' alt='Chats'></td>
-      </tr>
-    </table>
-  </details>
-</h3>
+- **v3.0.0** — https://github.com/NEPVoc/tg-bot-client/releases/tag/v3.0.0 (`TG-Bot-Client-Portable.zip`)
+- v2.0.0 — https://github.com/NEPVoc/tg-bot-client/releases/tag/v2.0.0
+- v1.0.0 — https://github.com/NEPVoc/tg-bot-client/releases/tag/v1.0.0
 
-## Downloads
+Portable layout (AyuGram style):
 
-### Windows
-
-#### Official
-
-You can download prebuilt Windows binary from [Releases tab](https://github.com/AyuGram/AyuGramDesktop/releases) or from
-the [Telegram channel](https://t.me/AyuGramReleases).
-
-#### Winget
-
-```bash
-winget install RadolynLabs.AyuGramDesktop
+```
+TG-Bot-Client/
+  TG-Bot-Client.exe      Telegram Desktop / AyuGram Desktop client (x64, static runtime)
+  log.txt                runtime log (starts empty)
+  modules/               bundled runtime modules (e.g. x64/d3d/d3dcompiler_47.dll for ANGLE)
+  tdata/                 real Telegram Desktop multi-account storage (sessions, local history, settings)
 ```
 
-#### Scoop
+`tdata/` is the native Telegram Desktop storage: accounts (phone or bot) live side by side and can be switched from the main menu (multi-account, `Ctrl+1…9`). Copy the folder and everything follows.
 
-```bash
-scoop bucket add extras
-scoop install ayugram
-```
+## Bot token login
 
-#### Self-built
+1. Start `TG-Bot-Client.exe`.
+2. On the phone / QR login screen press **Log in as a bot**.
+3. Paste the token you received from @BotFather.
 
-Follow [official guide](https://github.com/AyuGram/AyuGramDesktop/blob/dev/docs/building-win.md) if you want to
-build by yourself.
+The token is used once for `auth.importBotAuthorization` and is never written to disk or logged — the account is kept afterwards by its real Telegram authorization key in `tdata/`.
 
-### macOS
+## How bot mode works
 
-#### Official
+Telegram does not let bot accounts call `messages.getDialogs`, `messages.getHistory`, `messages.getPeerDialogs`, `messages.getPinnedDialogs`, `contacts.search`, `contacts.getContacts` and a number of other user-only methods (they answer `BOT_METHOD_INVALID`). In v3.0.0:
 
-You can download prebuilt macOS package from [Releases tab](https://github.com/AyuGram/AyuGramDesktop/releases).
+- Requests Telegram refuses for bots are failed **locally** before sending, so the real UI never spins waiting for an answer that will never come.
+- Chats are rebuilt from Telegram updates and `messages.getMessages` by id, with locally counted unread badges; the known chat ids are saved so they come back after a restart.
+- Message history loads in private chats, basic groups and channels (`messages.getMessages` / `channels.getMessages`) instead of `messages.getHistory`.
+- **@username search** resolves exact usernames through `contacts.resolveUsername` (bots cannot use `contacts.search`).
+- User-only actions that cannot work for bots are hidden: ghost mode / read receipts / online hiding, stories, calls, folders, contacts, pinning, muting, archiving, reactions panel actions and similar.
+- Sending and receiving messages works as the bot; incoming chats from new users appear through the normal update pipeline.
 
-#### Homebrew
+Known limits (same as Telegram's own restrictions for bots): only chats seen in updates (or already saved in `tdata/`) are listed, and private-chat history is limited to message ids the client has seen (up to 200 ids per chat, up to 500 chats persisted).
 
-```bash
-brew install --cask ayugram
-```
+## TG Bot Preferences
 
-### Arch Linux
+Open the main menu (top-left) → **TG Bot Preferences**. The same page also appears in Settings → **TG Bot Preferences**.
 
-#### From source (recommended)
+Bot accounts only see the options that actually work on bots:
 
-Install `ayugram-desktop` from [AUR](https://aur.archlinux.org/packages/ayugram-desktop).
+- **Bot Features → Message Saving**
+  - **Save Deleted Messages** — anti-delete: deleted messages are kept locally and shown with the deleted mark.
+  - **Save Edit History** — edits are kept locally and can be viewed from the message context menu.
+  - **Save in Bot Dialogs** — keep messages in bot dialogs as well.
+  - **Local Telegram Premium**, **Disable Ads** — client-side cosmetic switches.
+- **General**
+  - **Show Message Seconds** — timestamps with seconds (`HH:mm:ss`).
+  - **Show Peer ID** — shows the peer chat ID (including the Bot API form) in the interface.
+  - plus translator, Zalgo filter, link previews, confirmations and webview options.
+- **Chats / Appearance / Filters / Other** — message bubble radius, deleted/edited marks, context-menu entries, app icon, avatar corners, monospace font, regex message filters, etc.
+- **Copy ID** — right-click any message → Copy ID (`ayu_ContextCopyID`).
 
-#### Prebuilt binaries
+Ghost-mode toggles (ghost mode, read receipts, online packets, scheduled ghost sending, story ghost hints) and user-only drawer/tray entries (contacts, calls, saved messages, new group/channel, wallet, news, ghost toggle) are hidden for bot accounts, because Telegram ignores or refuses them for bots.
 
-Install `ayugram-desktop-bin` from [AUR](https://aur.archlinux.org/packages/ayugram-desktop-bin).
+For normal (phone) accounts the original AyuGram interface and all AyuGram features remain unchanged.
 
-Note: these binaries aren't officially maintained by us.
+## Build
 
-### NixOS
+The Windows x64 Release build runs on GitHub Actions `windows-latest` using the same dependency preparation as upstream Telegram Desktop / AyuGram Desktop (`Telegram/build/prepare/win.bat`, MSVC 14.44, SDK 10.0.26100.0, Ninja Multi-Config):
 
-#### Flake (recommended)
+- Workflow: `.github/workflows/ayugram-bot-win.yml` (`workflow_dispatch`, ref `ayugram-bot`)
+- Local build: follow `docs/building-win.md`, then run the app in `Release` configuration.
 
-Install `ayugram-desktop` from [ndfined-crp/ayugram-desktop](https://github.com/ndfined-crp/ayugram-desktop)
+## Credits & license
 
-#### Nixpkgs
+- [telegramdesktop/tdesktop](https://github.com/telegramdesktop/tdesktop) — original Telegram Desktop (GPL-3.0 with OpenSSL exception).
+- [AyuGram/AyuGramDesktop](https://github.com/AyuGram/AyuGramDesktop) — AyuGram Desktop fork this branch is based on (`dev` @ `b4ae06c3`, version 7.5.1, GPL-3.0).
+- Bot token login / bot session support is adapted from [AyuGramDesktop PR #591](https://github.com/AyuGram/AyuGramDesktop/pull/591) by [@rzlamrr](https://github.com/rzlamrr), with additional bot-mode fixes and the `TG Bot Preferences` changes in this branch.
 
-Install `ayugram-desktop` from [nixpkgs](https://search.nixos.org/packages?channel=unstable&show=ayugram-desktop)
-
-### ALT Linux
-
-[Sisyphus](https://packages.altlinux.org/en/sisyphus/srpms/ayugram-desktop/)
-
-### Gentoo Linux
-
-See [this repository](https://codeberg.org/OverLessArtem/ayugram-ebuild-gentoo) for installation manual.
-
-### Void Linux
-See [this repository](https://codeberg.org/OverLessArtem/ayugram-template-void) for installation manual.
-
-### EPM
-
-`epm play ayugram`
-
-### Fedora
-
-From [RPM Fusion](https://admin.rpmfusion.org/pkgdb/package/free/ayugram-desktop/) repository.
-
-```bash
-dnf install ayugram-desktop
-```
-
-### Any other Linux distro
-
-Flatpak: https://github.com/0FL01/AyuGramDesktop-flatpak
-
-Or follow the [official guide](https://github.com/AyuGram/AyuGramDesktop/blob/dev/docs/building-linux.md).
-
-## Donation
-
-Enjoy using **AyuGram**? Consider sending us a tip!
-
-[Here's available methods.](https://docs.ayugram.one/donate/)
-
-## Credits
-
-### Telegram clients
-
-- [Telegram Desktop](https://github.com/telegramdesktop/tdesktop)
-- [Kotatogram](https://github.com/kotatogram/kotatogram-desktop)
-- [64Gram](https://github.com/TDesktop-x64/tdesktop)
-- [Forkgram](https://github.com/forkgram/tdesktop)
-
-### Libraries used
-
-- [JSON for Modern C++](https://github.com/nlohmann/json)
-- [SQLite](https://github.com/sqlite/sqlite)
-- [sqlite_orm](https://github.com/fnc12/sqlite_orm)
-- [androidx sources](https://github.com/androidx/androidx)
-
-### Icons
-
-- [Solar Icon Set](https://www.figma.com/community/file/1166831539721848736)
-
-### Bots
-
-- [TelegramDB](https://t.me/tgdatabase) for username lookup by ID (until closing free inline mode at 2 April 2026)
+Licensed under **GPL-3.0** (see `LICENSE`). This is an unofficial community fork and is not affiliated with Telegram or Radolyn Labs.

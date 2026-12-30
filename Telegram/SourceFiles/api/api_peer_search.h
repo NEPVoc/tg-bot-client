@@ -57,6 +57,7 @@ private:
     };
 
     void requestPeers();
+    void requestPeersForBot();
     void requestSponsored();
 
 	void finish(PeerSearchResult result);
