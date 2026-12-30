@@ -2082,13 +2082,9 @@ win:
     echo pub use ::tinylid;>> src\\lib.rs
     echo pub use ::tmath_c;>> src\\lib.rs
     echo pub use ::tmarkdown_c;>> src\\lib.rs
-    cargo add --path ..\\tlottie --features c-api
-    cargo add --path ..\\wallet-engine
-    cargo add --path ..\\tinyasr --features c-api
-    cargo add --path ..\\tinylid --features c-api
-    cargo add --path ..\\tmath\\ffi
-    cargo add --path ..\\tmarkdown\\ffi
-    cargo rustc --lib --release ^
+    copy /Y %ROOT_DIR%\\Telegram\\build\\cargo\\tdesktop_rust\\Cargo.toml .
+    copy /Y %ROOT_DIR%\\Telegram\\build\\cargo\\tdesktop_rust\\Cargo.lock .
+    cargo rustc --locked --lib --release ^
         --crate-type staticlib --crate-type cdylib ^
         %RUST_BUILD_STD% ^
         --target %RUST_TARGET% ^
@@ -2123,14 +2119,10 @@ mac:
     cargo new --lib --vcs none tdesktop_rust
     cd tdesktop_rust
     printf 'pub use ::tlottie;\\npub use ::wallet_engine;\\npub use ::tinyasr;\\npub use ::tinylid;\\npub use ::tmath_c;\\npub use ::tmarkdown_c;\\n' > src/lib.rs
-    cargo add --path ../tlottie --features c-api
-    cargo add --path ../wallet-engine
-    cargo add --path ../tinyasr --features c-api
-    cargo add --path ../tinylid --features c-api
-    cargo add --path ../tmath/ffi
-    cargo add --path ../tmarkdown/ffi
+    cp $ROOT_DIR/Telegram/build/cargo/tdesktop_rust/Cargo.toml .
+    cp $ROOT_DIR/Telegram/build/cargo/tdesktop_rust/Cargo.lock .
     buildOneArch() {
-        cargo rustc --lib --release \\
+        cargo rustc --locked --lib --release \\
             --crate-type staticlib --crate-type cdylib \\
             --target $1 \\
             --config "profile.release.opt-level='z'" \\
