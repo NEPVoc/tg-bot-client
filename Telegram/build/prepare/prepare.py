@@ -55,6 +55,7 @@ libsLoc = 'Libraries' if not win64 else (os.path.join('Libraries', 'win64'))
 keysLoc = 'cache_keys'
 
 rootDir = os.getcwd()
+repoDir = os.path.abspath(os.path.join(scriptPath, '..', '..', '..'))
 libsDir = os.path.realpath(os.path.join(rootDir, libsLoc))
 thirdPartyDir = os.path.realpath(os.path.join(rootDir, 'ThirdParty'))
 usedPrefix = os.path.realpath(os.path.join(libsDir, 'local'))
@@ -2082,8 +2083,8 @@ win:
     echo pub use ::tinylid;>> src\\lib.rs
     echo pub use ::tmath_c;>> src\\lib.rs
     echo pub use ::tmarkdown_c;>> src\\lib.rs
-    copy /Y %ROOT_DIR%\\Telegram\\build\\cargo\\tdesktop_rust\\Cargo.toml .
-    copy /Y %ROOT_DIR%\\Telegram\\build\\cargo\\tdesktop_rust\\Cargo.lock .
+    copy /Y """ + repoDir + """\\Telegram\\build\\cargo\\tdesktop_rust\\Cargo.toml .
+    copy /Y """ + repoDir + """\\Telegram\\build\\cargo\\tdesktop_rust\\Cargo.lock .
     cargo rustc --locked --lib --release ^
         --crate-type staticlib --crate-type cdylib ^
         %RUST_BUILD_STD% ^
@@ -2119,8 +2120,8 @@ mac:
     cargo new --lib --vcs none tdesktop_rust
     cd tdesktop_rust
     printf 'pub use ::tlottie;\\npub use ::wallet_engine;\\npub use ::tinyasr;\\npub use ::tinylid;\\npub use ::tmath_c;\\npub use ::tmarkdown_c;\\n' > src/lib.rs
-    cp $ROOT_DIR/Telegram/build/cargo/tdesktop_rust/Cargo.toml .
-    cp $ROOT_DIR/Telegram/build/cargo/tdesktop_rust/Cargo.lock .
+    cp """ + repoDir + """/Telegram/build/cargo/tdesktop_rust/Cargo.toml .
+    cp """ + repoDir + """/Telegram/build/cargo/tdesktop_rust/Cargo.lock .
     buildOneArch() {
         cargo rustc --locked --lib --release \\
             --crate-type staticlib --crate-type cdylib \\
