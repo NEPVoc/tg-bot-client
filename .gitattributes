@@ -3,6 +3,8 @@
 
 # Ensure diffs have LF endings
 *.diff text eol=lf
+# Patches are applied to LF checkouts (e.g. wallet-engine), so keep them LF on Windows too
+*.patch text eol=lf
 *.bat text eol=crlf
 Telegram/build/prune_libraries.sh text eol=lf
 tools/rules/laws/fixtures/**/*.cpp -text whitespace=cr-at-eol
