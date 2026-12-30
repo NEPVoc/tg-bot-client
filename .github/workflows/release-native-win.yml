@@ -94,7 +94,7 @@ jobs:
           if (-not $r.passed) { throw 'selftest report says passed=false' }
           $log = Get-Content selftest-data\selftest.log -Raw
           Write-Host $log
-          if ($log -match 'my-secret-api-hash-value' -or $log -match 'AAHselftest-token') { throw 'secret leaked into log.txt' }
+          if ($log -match 'my-secret-api-hash-value' -or $log -match 'selftest-token-not-real') { throw 'secret leaked into log.txt' }
 
       - name: Render UI screenshots (demo data, offscreen D2D)
         shell: pwsh

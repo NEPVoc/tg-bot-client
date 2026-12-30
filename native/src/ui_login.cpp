@@ -478,7 +478,7 @@ void LoginWindow::setDemoState(const std::string& mode) {
     mode_ = Mode::Form;
     demoApiId_ = L"35558802";
     demoApiHash_ = L"0123456789abcdef0123456789abcdef";
-    demoToken_ = L"123456789:AAHdemo-token-not-real-000000000";
+    demoToken_ = L"123456789:demo-token-not-real";
     status.clear();
   }
 }

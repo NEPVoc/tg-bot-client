@@ -82,7 +82,7 @@ int runSelftest(const std::wstring& outPathW) {
   {
     logAddSecret("my-secret-api-hash-value");
     check("mask_registered_secret", logMask("hash=my-secret-api-hash-value ok") == "hash=*** ok");
-    check("mask_bot_token_pattern", logMask("token 123456789:AAHabcdefghijklmnopqrstuvwxyz012345") == "token ***");
+    check("mask_bot_token_pattern", logMask("token 123456789:TESTabcdefghijklmnopqrstuvwxyz012345") == "token ***");
     check("mask_api_hash_pattern", logMask("api 0123456789abcdef0123456789abcdef done") == "api *** done");
     check("mask_keeps_short_ids", logMask("chat 1001 message 501 ok") == "chat 1001 message 501 ok");
   }
@@ -196,7 +196,7 @@ int runSelftest(const std::wstring& outPathW) {
     app.onToast = [](const std::string&) {};
     // Dummy credentials: the goal is to prove TDLib starts, reaches WaitPhoneNumber and
     // answers a bot token check request. No real secret is involved.
-    app.startLogin(12345, "0123456789abcdef0123456789abcdef", "123456:AAHselftest-token-not-real-0000000000", "");
+    app.startLogin(12345, "0123456789abcdef0123456789abcdef", "123456:selftest-token-not-real-0000000000", "");
     DWORD t0 = GetTickCount();
     bool reachedWaitPhone = false;
     while (GetTickCount() - t0 < 15000) {
