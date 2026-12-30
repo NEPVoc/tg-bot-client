@@ -1998,7 +1998,7 @@ win_mac:
     git remote add origin https://github.com/i582/wallet-engine.git
     git fetch --depth=1 origin """ + walletEngineRevision + """
     git checkout FETCH_HEAD
-    git apply ../patches/wallet-engine.patch
+    git apply """ + repoDir + """\\Telegram\\build\\cargo\\wallet-engine.patch
 """)
 
 tinyasrRevision = 'e034289132667fa8e87dd8d474a4dc59d447b2dc'
