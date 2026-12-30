@@ -15,6 +15,7 @@
 #include "boxes/abstract_box.h"
 #include "core/application.h"
 #include "lang/lang_text_entity.h"
+#include "main/main_session.h"
 #include "settings/settings_builder.h"
 #include "settings/settings_common.h"
 #include "ui/boxes/confirm_box.h"
@@ -281,7 +282,9 @@ const auto kMeta = BuildHelper({
 	auto ayu = AyuSectionBuilder(builder);
 
 	builder.addSkip();
-	BuildDonations(builder);
+	if (!builder.session()->isBot()) {
+		BuildDonations(builder);
+	}
 	builder.addSkip();
 	builder.addSubsectionTitle(tr::ayu_CategoryOther());
 	BuildCrashReporting(builder, ayu);

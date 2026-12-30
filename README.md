@@ -2,16 +2,16 @@ Built with **Claude Opus 5.6**.
 
 # TG Bot Client (v3.0.0)
 
-A Telegram client for **bot accounts**, built directly on the real **Telegram Desktop / AyuGram Desktop C++/Qt source code** — the exact original Telegram Desktop interface, not a re-created look-alike.
+A Telegram client for **bot accounts**, built directly on the original **Telegram Desktop C++/Qt source code** — the exact original Telegram Desktop interface, not a re-created look-alike. (This branch is based on the AyuGram Desktop fork of Telegram Desktop; see Credits & license below.)
 
 Sign in with a bot token from [@BotFather](https://t.me/BotFather) and use your bot in the real Telegram Desktop UI, with the AyuGram extras that work for bots (deleted message saving, edit history, message seconds, peer IDs, regex filters and more).
 
-| | v1.0.0 (legacy) | v2.0.0 (native) | **v3.0.0 (original AyuGram Desktop fork)** |
+| | v1.0.0 (legacy) | v2.0.0 (native) | **v3.0.0 (original Telegram Desktop source)** |
 |---|---|---|---|
-| UI | Telegram Web A (Electron) | custom Win32 + Direct2D | **100% original Telegram Desktop / AyuGram Desktop Qt UI** |
+| UI | Telegram Web A (Electron) | custom Win32 + Direct2D | **100% original Telegram Desktop Qt UI** |
 | Engine | WebSocket MTProto | TDLib 1.8.73 | **original tdesktop MTProto engine (C++/Qt)** |
 | Login | bot token | bot token | **phone/QR (original) + "Log in as a bot" (bot token)** |
-| Extras | — | deleted/edit history (custom) | **AyuGram anti-delete, edit history, filters, preferences** |
+| Extras | — | deleted/edit history (custom) | **anti-delete, edit history, filters, preferences (from the AyuGram Desktop base)** |
 
 ## Download
 

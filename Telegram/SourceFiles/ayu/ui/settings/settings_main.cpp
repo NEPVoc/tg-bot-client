@@ -73,10 +73,7 @@ void BuildVersionInfo(SectionBuilder &builder) {
 			.widget = object_ptr<Ui::FlatLabel>(
 				ctx.container,
 				rpl::single(
-					u"TG Bot Client v3.0.0"_q
-						+ u" (AyuGram Desktop "_q
-						+ QString::fromLatin1(AppVersionStr)
-						+ u")"_q),
+					u"TG Bot Client v3.0.0"_q),
 				st::boxTitle),
 			.align = style::al_top,
 		};

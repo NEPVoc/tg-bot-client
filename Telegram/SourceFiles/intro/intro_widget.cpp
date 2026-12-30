@@ -180,7 +180,7 @@ Widget::Widget(
 		}, lifetime());
 	}
 
-	_footer->setText(u"AyuGram Desktop v%1"_q.arg(currentVersionText()));
+	_footer->setText(u"TG Bot Client v3.0.0"_q);
 }
 
 rpl::producer<> Widget::showSettingsRequested() const {
