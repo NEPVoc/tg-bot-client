@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ayugram-bot-win-${{ github.ref }}
+  group: ayugram-bot-win-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -119,21 +119,45 @@ jobs:
           cd %TBUILD%\%REPO_NAME%
           cmake --build out --config Release --parallel 3
 
-      - name: Stage artifacts.
+      - name: Stage portable folder.
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $out = 'out\Release'
           Get-ChildItem $out | Format-Table Name, Length
           if (-not (Test-Path "$out\AyuGram.exe")) { throw 'AyuGram.exe was not produced' }
-          New-Item -ItemType Directory -Force -Path artifact | Out-Null
-          Copy-Item "$out\AyuGram.exe" 'artifact\TG-Bot-Client.exe'
-          if (Test-Path "$out\modules") { Copy-Item "$out\modules" 'artifact\modules' -Recurse -Force }
+          if (Test-Path artifact) { Remove-Item -Recurse -Force artifact }
+          $root = 'artifact\TG-Bot-Client'
+          New-Item -ItemType Directory -Force -Path "$root\modules", "$root\tdata" | Out-Null
+          Copy-Item "$out\AyuGram.exe" "$root\TG-Bot-Client.exe"
+          if (Test-Path "$out\modules") { Copy-Item "$out\modules\*" "$root\modules" -Recurse -Force }
+          New-Item -ItemType File -Force -Path "$root\log.txt" | Out-Null
           Get-ChildItem artifact -Recurse | Format-Table FullName, Length
 
-      - name: Upload build artifact
+      - name: Pack portable ZIP.
+        shell: pwsh
+        run: python tools/ci/pack_zip.py artifact/TG-Bot-Client TG-Bot-Client-Portable.zip
+
+      - name: Verify portable ZIP.
+        shell: bash
+        run: python tools/ci/verify_zip.py TG-Bot-Client-Portable.zip
+
+      - name: Upload build artifact.
         uses: actions/upload-artifact@v7
         with:
-          name: ayugram-bot-win-x64
-          path: artifact\
+          name: TG-Bot-Client-win-x64-v3
+          path: TG-Bot-Client-Portable.zip
           if-no-files-found: error
+
+      - name: Publish to GitHub Release.
+        if: ${{ inputs.release_tag != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --title "TG Bot Client $RELEASE_TAG" --generate-notes
+          fi
+          gh release upload "$RELEASE_TAG" TG-Bot-Client-Portable.zip --clobber
