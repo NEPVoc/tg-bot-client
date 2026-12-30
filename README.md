@@ -14,8 +14,13 @@ Since **v2.0.0** this is no longer a web wrapper. It is a true native app:
 | Downloads | browser blob downloads | TDLib multi-connection parallel downloads |
 | Distribution | 190 MB Electron ZIP | single tiny exe + `tdjson.dll` |
 
-![Main window](docs/native/main-dark.png)
+![Main window](docs/native/main-photo.png)
 ![TG Bot Preferences](docs/native/prefs-dark.png)
+
+| | |
+|---|---|
+| ![Deleted & Edited viewer](docs/native/deleted-viewer.png) | ![Message Info](docs/native/message-info.png) |
+| ![Accounts](docs/native/accounts.png) | ![Light theme](docs/native/main-light.png) |
 
 ## What you get
 

@@ -35,6 +35,8 @@ class MainWindow {
 
   // Screenshot helpers
   void demoOpenOverlay(const std::string& name, i64 messageId = 0);
+  void demoSetScrollBottom(float v) { msgScrollBottom_ = v; }
+  float demoMaxScroll() const { return lastMaxScroll_; }
 
   // Set by the controller: closes the session and switches to the account manager.
   std::function<void()> requestAccountManager;

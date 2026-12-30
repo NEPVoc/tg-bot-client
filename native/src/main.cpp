@@ -5,6 +5,7 @@
 #include <shellapi.h>
 #include <wincodec.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -489,6 +490,9 @@ int runDemoShot(const std::wstring& dirW) {
 
   g_main.demoOpenOverlay("none");
   shotMain("main-dark.png");
+  // Same scene scrolled to the top so the photo bubble is fully visible.
+  g_main.demoSetScrollBottom(std::max(0.0f, g_main.demoMaxScroll() - 96.0f));
+  shotMain("main-photo.png");
   g_main.demoOpenOverlay("prefs");
   shotMain("prefs-dark.png");
   g_main.demoOpenOverlay("deleted");
@@ -507,7 +511,9 @@ int runDemoShot(const std::wstring& dirW) {
   // Light theme + options
   app.settings.dark = false;
   g_main.demoOpenOverlay("none");
+  g_main.demoSetScrollBottom(std::max(0.0f, g_main.demoMaxScroll() - 96.0f));
   shotMain("main-light.png");
+  g_main.demoSetScrollBottom(0.0f);
 
   app.settings.dark = true;
   app.settings.showSeconds = true;
