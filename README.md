@@ -1,129 +1,118 @@
 Built with **Claude Opus 5.6**.
 
-# TG Bot Client
+# TG Bot Client (v3.0.0)
 
-A **native Windows desktop client for Telegram bots** — sign in with a bot token from [@BotFather](https://t.me/BotFather) and use your bot like a real Telegram Desktop app. The same idea as [aiko-chan-ai/DiscordBotClient](https://github.com/aiko-chan-ai/DiscordBotClient), but for Telegram.
+A native Windows desktop client for **Telegram bot accounts** — sign in with a bot token from [@BotFather](https://t.me/BotFather) and use your bot in the real Telegram Desktop interface.
 
-Since **v2.0.0** this is no longer a web wrapper. It is a true native app:
+**TG Bot Client is built on [AyuGram Desktop](https://github.com/AyuGram/AyuGramDesktop)** (AyuGramDesktop 7.5.1, Qt 6.12, GPL-3.0), which is itself a fork of the original [Telegram Desktop](https://github.com/telegramdesktop/tdesktop). v3.0.0 is not a re-created look-alike: it is the original Telegram Desktop C++/Qt client with bot-account support added, released under **GPL-3.0** (see [Credits & license](#credits--license)).
 
-| | v1.0.0 (legacy) | v2.0.0 (native) |
-|---|---|---|
-| Engine | Telegram Web A (JS) over WebSocket | **TDLib 1.8.73** (C++ MTProto engine, direct TCP) |
-| UI | Electron / Chromium | **Win32 + Direct2D / DirectWrite** |
-| Local history | browser IndexedDB | TDLib SQLite + local search cache in `tdata/` |
-| Downloads | browser blob downloads | TDLib multi-connection parallel downloads |
-| Distribution | 190 MB Electron ZIP | single tiny exe + `tdjson.dll` |
+![Bot token login](docs/v3/bot-token-login.png)
+![TG Bot Preferences](docs/v3/tg-bot-preferences.png)
+![Telegram login screen with Log in as a bot](docs/v3/qr-intro.png)
 
-![Main window](docs/native/main-photo.png)
-![TG Bot Preferences](docs/native/prefs-dark.png)
+| | v1.0.0 (legacy) | v2.0.0 (native) | **v3.0.0 (latest) — AyuGram Desktop base** |
+|---|---|---|---|
+| UI | Telegram Web A (Electron) | custom Win32 + Direct2D | **original Telegram Desktop Qt UI** |
+| Engine | WebSocket MTProto | TDLib 1.8.73 | **original tdesktop MTProto engine (C++/Qt)** |
+| Login | bot token | bot token | **phone/QR (original) + "Log in as a bot" (bot token)** |
+| Extras | — | deleted/edit history (custom) | **anti-delete, edit history, filters, preferences (from the AyuGram Desktop base)** |
 
-| | |
-|---|---|
-| ![Deleted & Edited viewer](docs/native/deleted-viewer.png) | ![Message Info](docs/native/message-info.png) |
-| ![Accounts](docs/native/accounts.png) | ![Light theme](docs/native/main-light.png) |
+## Download
 
-## What you get
+**Latest — v3.0.0**
 
-- **AyuGram-level speed**: direct TCP MTProto through TDLib (no WebSocket relay, no browser), instant startup, tiny memory footprint, local-first rendering.
-- **Persistent local history**: every message sent or received while the client is running is stored permanently in `tdata/` (TDLib database + `search.sqlite`). Close the app, reopen it — all your chats and messages are still there.
-- **Instant search**: a local SQLite free-text search across saved chats and messages that answers as you type, plus fast `@username` resolution (`searchPublicChat`) over the persistent TDLib connection. Click a search hit to jump straight to that message.
-- **Real Telegram Desktop look**: dark and light themes, chat list with avatars/unread badges, date pills, crisp message bubbles, photos with thumbnails, documents with live download progress, stickers, inline keyboard buttons (callback, URL, Web App), a clean composer with file attach and drag-and-drop.
-- **Bot accounts**: sign in with API ID, API Hash and Bot Token; clear error messages for wrong credentials; **multi-account** support with fast switching from the hamburger menu (or `Ctrl+1…9`). Each account has its own session under `tdata/td/<id>/`, so switching never loses history.
-- **Bot-mode cleanup**: user-only UI (stories, calls, contacts, folders, secret chats) is simply not there — no broken spinners. Your bot's real profile photo and `@username` are shown in the empty-state card and hamburger menu.
-- **Portable, AyuGram-style folder**:
+- Direct download: [`TG-Bot-Client-Portable.zip`](https://github.com/NEPVoc/tg-bot-client/releases/download/v3.0.0/TG-Bot-Client-Portable.zip) — **93.4 MiB** (`97,982,436` bytes)
+- Release page: <https://github.com/NEPVoc/tg-bot-client/releases/tag/v3.0.0>
+- SHA-256: `d3ec66f83f43f928fb8ba32eabddf21c246c8d4ba65d26377af04c45f07d1b6c`
+- Platform: **Windows x64**
+
+The portable ZIP is AyuGram-style — unzip and run, no installer:
 
 ```
 TG-Bot-Client/
-  TG-Bot-Client.exe      native client (~2 MB, static CRT)
-  log.txt                runtime log, tokens / API hashes always masked
-  modules/
-    tdjson.dll           TDLib 1.8.73 (self-contained)
-  tdata/                 created next to the exe; move the folder and everything follows
-    accounts.json        saved bot accounts (API ID/hash, no bot tokens)
-    settings.json        TG Bot Preferences
-    td/<account>/        TDLib session + message database + search.sqlite
-    files/               downloaded media cache
+  TG-Bot-Client.exe      Telegram Desktop / AyuGram Desktop client (x64, static runtime)
+  log.txt                runtime log (starts empty)
+  modules/               bundled runtime modules (e.g. x64/d3d/d3dcompiler_47.dll for ANGLE)
+  tdata/                 real Telegram Desktop multi-account storage (sessions, local history, settings)
 ```
 
-The log rotates at 2 MB (`log.txt.1`). Bot tokens are never written anywhere — not to disk, not to `log.txt` — and API hashes are masked in every log line.
+`tdata/` is the native Telegram Desktop storage: accounts (phone or bot) live side by side and can be switched from the main menu (multi-account, `Ctrl+1…9`). Copy the folder and everything follows. `log.txt` starts empty and is written next to the exe.
+
+**Earlier releases**
+
+- [v2.0.0](https://github.com/NEPVoc/tg-bot-client/releases/tag/v2.0.0) — native client on TDLib 1.8.73 + Direct2D.
+- [v1.0.0](https://github.com/NEPVoc/tg-bot-client/releases/tag/v1.0.0) — legacy Electron + Telegram Web A build, kept as is.
+
+## v3.0.0 features
+
+- Native Windows desktop client built on **AyuGram Desktop** (upstream base 7.5.1, Qt 6.12) — the real Telegram Desktop window, themes and engine.
+- Telegram blue paper-plane icon and branding.
+- **Bot token login** through the original login flow ("Log in as a bot"), using `auth.importBotAuthorization`.
+- **`@username` resolution** through `contacts.resolveUsername` (bots cannot call `contacts.search`).
+- **TG Bot Preferences** page with six categories — Bot Features, Filters, General, Appearance, Chats, Other — showing only what actually works for bot accounts.
+- **Anti-delete and edit history** (AyuGram message saving) that work for bot accounts, plus regex message filters, message seconds, peer IDs and other AyuGram extras.
+- User-only toggles and menu entries (ghost mode, read receipts, stories, calls, folders, contacts, pinning, etc.) are hidden for bots — no dead switches.
+- Portable folder with real Telegram Desktop `tdata/` storage and multi-account switching.
+
+## Bot token login
+
+1. Start `TG-Bot-Client.exe`.
+2. On the phone / QR login screen press **Log in as a bot**.
+3. Paste the token you received from @BotFather.
+
+The token is used once for `auth.importBotAuthorization` and is never written to disk or logged — the account is kept afterwards by its real Telegram authorization key in `tdata/`.
+
+## How bot mode works
+
+Telegram does not let bot accounts call `messages.getDialogs`, `messages.getHistory`, `messages.getPeerDialogs`, `messages.getPinnedDialogs`, `contacts.search`, `contacts.getContacts` and a number of other user-only methods (they answer `BOT_METHOD_INVALID`). In v3.0.0:
+
+- Requests Telegram refuses for bots are failed **locally** before sending, so the real UI never spins waiting for an answer that will never come.
+- Chats are rebuilt from Telegram updates and `messages.getMessages` by id, with locally counted unread badges; the known chat ids are saved so they come back after a restart.
+- Message history loads in private chats, basic groups and channels (`messages.getMessages` / `channels.getMessages`) instead of `messages.getHistory`.
+- **@username search** resolves exact usernames through `contacts.resolveUsername` (bots cannot use `contacts.search`).
+- User-only actions that cannot work for bots are hidden: ghost mode / read receipts / online hiding, stories, calls, folders, contacts, pinning, muting, archiving, reactions panel actions and similar.
+- Sending and receiving messages works as the bot; incoming chats from new users appear through the normal update pipeline.
 
 ## TG Bot Preferences
 
-The hamburger menu (top-left) → **TG Bot Preferences** holds the AyuGram-style extras that actually work on bot accounts:
+Open the main menu (top-left) → **TG Bot Preferences**. The same page also appears in Settings → **TG Bot Preferences**, and the entry point shows the Telegram paper-plane icon with **TG Bot Client v3.0.0**.
 
-**Messages**
-- **Save Deleted Messages** (Anti-Delete, default ON) — when Telegram sends a delete update for a message, it is kept in the local SQLite database, marked as deleted, and still shown in the chat with a subtle `deleted` marker.
-- **Save Edit History** (default ON) — when a message is edited, the previous version is stored in a local `message_edits` table. Open it from a message's right-click menu → **Edit History**.
-- **Keep Deleted Media** (default ON) — photos and files of deleted messages stay on disk; when OFF, their cached copies are released.
+Bot accounts only see the options that actually work on bots:
 
-**Appearance**
-- **Theme**: Dark / Light (Telegram Desktop palettes).
-- **Compact Chat List**: tighter sidebar rows.
-- **Font Scale**: − / + from 85% to 130%.
+- **Bot Features → Message Saving**
+  - **Save Deleted Messages** — anti-delete: deleted messages are kept locally and shown with the deleted mark.
+  - **Save Edit History** — edits are kept locally and can be viewed from the message context menu.
+  - **Save in Bot Dialogs** — keep messages in bot dialogs as well.
+  - **Local Telegram Premium**, **Disable Ads** — client-side cosmetic switches.
+- **Filters** — regex message filters from the AyuGram base.
+- **General**
+  - **Show Message Seconds** — timestamps with seconds (`HH:mm:ss`).
+  - **Show Peer ID** — shows the peer chat ID (including the Bot API form) in the interface.
+  - plus translator, Zalgo filter, link previews, confirmations and webview options.
+- **Appearance / Chats / Other** — message bubble radius, deleted/edited marks, context-menu entries, app icon, avatar corners, monospace font, etc.
+- **Copy ID** — right-click any message → Copy ID (`ayu_ContextCopyID`).
 
-**Timestamps & IDs**
-- **Show Seconds in Timestamps** (`HH:MM:SS`).
-- **Show Message / Chat IDs** — message IDs in bubbles, chat IDs in the sidebar and header (handy for bot admins).
+Ghost-mode toggles (ghost mode, read receipts, online packets, scheduled ghost sending, story ghost hints) and user-only drawer/tray entries (contacts, calls, saved messages, new group/channel, wallet, news, ghost toggle) are hidden for bot accounts, because Telegram ignores or refuses them for bots.
 
-**Data**
-- **Deleted & Edited Messages** viewer — a cross-chat list of everything saved; click an entry to jump to the message. *Clear Deleted History* removes saved deleted rows.
-- **Export Local Chat History** — save everything in `tdata/` to JSON (with edit history and deleted flags) or TXT.
-- **Open Data Folder** (`tdata/`).
+For normal (phone) accounts the original AyuGram interface and all AyuGram features remain unchanged.
 
-**Message context menu (right-click)** — Message Info (exact Message ID, Chat ID, Sender ID, timestamp with seconds, type, file info, inline buttons with decoded `callback_data` / URLs), Edit History, Copy Text, Copy Message JSON, Copy Message ID, Copy Chat ID, Copy Username, Save File As…
+## Known limits
 
-### AyuGram features included vs intentionally skipped
+Same as Telegram's own restrictions for bots: only chats seen in updates (or already saved in `tdata/`) are listed, and private-chat history is limited to message ids the client has seen (up to 200 ids per chat, up to 500 chats persisted).
 
-| AyuGram feature | In TG Bot Client | Why |
-|---|---|---|
-| Save deleted messages (anti-delete) | ✅ `Save Deleted Messages` + viewer | TDLib delivers delete updates for bot chats |
-| Edit history | ✅ `Save Edit History` + `message_edits` | TDLib delivers edit updates |
-| Keep deleted media | ✅ `Keep Deleted Media` | Local file cache is ours |
-| Message details / dev info | ✅ `Message Info` | Message JSON is fully available |
-| Copy ID / JSON / links | ✅ context menu | — |
-| Local chat history export | ✅ JSON / TXT | — |
-| Streamer mode / hidden chat | ✅ local deleted-history viewer, IDs off by default, log masking always on | — |
-| Multi-account switcher | ✅ menu + `Ctrl+1…9` | separate `tdata/td/<id>` sessions |
-| Appearance options | ✅ theme, compact list, font scale, seconds, IDs | — |
-| Ghost mode / hide online & read receipts | ❌ skipped | Bots have no online/read status to hide; no fake toggles |
-| Stories, voice calls, contacts sync | ❌ skipped | Not available to bot accounts (Telegram rejects user-only methods) |
-| Save restricted content from private channels | ❌ skipped | Bots cannot access channels they are not in |
+You may also see a few non-critical `BOT_METHOD_INVALID` (for example `BOT_METHOD_INVALID: not sent`) or `USER_NOT_PARTICIPANT` lines in `log.txt`. These are optional user-only requests that the client skips or fails locally for bot accounts and do not affect normal operation of the UI.
 
-## Honest bot limits
+## Build
 
-Telegram rejects user-only MTProto methods for bot sessions with `BOT_METHOD_INVALID`:
+The v3.0.0 source lives on the `ayugram-bot` branch (tagged `v3.0.0`); the default `main` branch still holds the earlier v1/v2 sources for reference. The Windows x64 Release build runs on GitHub Actions `windows-latest` using the same dependency preparation as upstream Telegram Desktop / AyuGram Desktop (`Telegram/build/prepare/win.bat`, MSVC 14.44, SDK 10.0.26100.0, Qt 6.12.0, Ninja Multi-Config):
 
-- **No server-side history for a bot**: when the bot token is connected for the first time, Telegram cannot return messages from before that moment. Everything exchanged **while the client is connected** is saved locally forever (and stays searchable/exportable), but older history from before the bot was added to this client cannot be fetched by any client — Telegram blocks it at the server.
-- No server-side dialog list; the chat list is built from the chats the bot has actually seen.
-- A bot can only message users who have talked to it first, exactly as Telegram's bot policy requires.
+- Workflow: `.github/workflows/ayugram-bot-win.yml` (`workflow_dispatch`, ref `ayugram-bot`; optional `release_tag` publishes the ZIP to a release).
+- Local build: follow `docs/building-win.md`, then run the app in `Release` configuration.
 
-## Build from source
+## Credits & license
 
-The native client lives in [`native/`](native/) (C++20, no third-party framework):
+- [AyuGram/AyuGramDesktop](https://github.com/AyuGram/AyuGramDesktop) — AyuGram Desktop fork that **TG Bot Client is based on** (`dev` @ `b4ae06c3`, version 7.5.1, GPL-3.0).
+- [telegramdesktop/tdesktop](https://github.com/telegramdesktop/tdesktop) — original Telegram Desktop, which AyuGram Desktop forked (GPL-3.0 with OpenSSL exception).
+- Bot token login / bot session support is adapted from [AyuGramDesktop PR #591](https://github.com/AyuGram/AyuGramDesktop/pull/591) by [@rzlamrr](https://github.com/rzlamrr), with additional bot-mode fixes and the `TG Bot Preferences` changes in this branch.
 
-- `native/src/` — `app` (controller), `td` (TDLib JSON client), `store` (SQLite cache, anti-delete, edit history), `models`, `json`, `log` (masking), `gfx` (Direct2D/DirectWrite/WIC), `ui_login`, `ui_main` + `ui_main_panels`, `main`.
-- Dependencies are fetched at build time by CI and pinned by SHA-256:
-  - `tdjson-x64.dll` — TDLib **v1.8.73** prebuilt (`AlexXanderGrib/prebuilt-tdlib`, static CRT/OpenSSL/zlib).
-  - SQLite **3.55.0** amalgamation (`sqlite3.c/h`).
-
-```powershell
-# from the repo root, in a VS 2022 x64 developer prompt
-cmake -S native -B build-native -G "Visual Studio 17 2022" -A x64
-cmake --build build-native --config Release --parallel
-# self-test + offscreen UI screenshots (no account needed)
-build-native\Release\TG-Bot-Client.exe --selftest report.json
-build-native\Release\TG-Bot-Client.exe --demo-shot docs\native
-```
-
-`.github/workflows/release-native-win.yml` builds, self-tests (TDLib init, SQLite anti-delete/edit-history/search, log masking), renders the UI screenshots offscreen, packs `TG-Bot-Client-Portable.zip`, and uploads it to a release (`v2.0.0`).
-
-`--selftest` checks core logic plus a live TDLib session start (dummy credentials) and writes a JSON report. `--demo-shot <dir>` renders every screen with sample data into PNGs using the same Direct2D paint code as the live window.
-
-## Releases
-
-- **[v2.0.0](https://github.com/NEPVoc/tg-bot-client/releases/tag/v2.0.0)** — native client, `TG-Bot-Client-Portable.zip`.
-- [v1.0.0](https://github.com/NEPVoc/tg-bot-client/releases/tag/v1.0.0) — legacy Electron + Telegram Web A build, kept as is.
-
-## License
-
-GPL-3.0-or-later. The original `LICENSE` (GNU General Public License v3.0) is kept unchanged. Uses [TDLib](https://github.com/tdlib/td) (Boost Software License 1.0) and [SQLite](https://sqlite.org) (public domain). The v1.0.0 line was a fork of [telegram-tt](https://github.com/Ajaxy/telegram-tt) by Alexander Zinchuk and contributors; its sources remain in this repository for reference.
+Licensed under **[GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html)** — see [`LICENSE`](LICENSE). This is an unofficial community fork and is not affiliated with Telegram or Radolyn Labs.
