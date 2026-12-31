@@ -119,7 +119,84 @@ jobs:
       - name: Configure.
         run: |
           cd %TBUILD%\%REPO_NAME%\Telegram
-          call configure.bat -G "Ninja Multi-Config" -D TDESKTOP_API_ID=2040 -D TDESKTOP_API_HASH=b18441a1ff607e10a989891a5462e627 -D CMAKE_CONFIGURATION_TYPES=Release -D CMAKE_COMPILE_WARNING_AS_ERROR=OFF -D CMAKE_OBJECT_PATH_MAX=200
+          call configure.bat -G "Ninja Multi-Config" -D TDESKTOP_API_ID=2040 -D TDESKTOP_API_HASH=b18441a1ff607e10a989891a5462e627 -D CMAKE_CONFIGURATION_TYPES=Release -D CMAKE_COMPILE_WARNING_AS_ERROR=OFF -D CMAKE_OBJECT_PATH_MAX=200 -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT=
+
+      - name: Expand pagefile for linking.
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          function Show-Mem([string]$label) {
+            $os = Get-CimInstance Win32_OperatingSystem
+            $pf = @(Get-CimInstance Win32_PageFileUsage | ForEach-Object { '{0}={1}MB' -f $_.Name, $_.AllocatedBaseSize }) -join ', '
+            Write-Host ('{0}: RAM={1:N1}GB, page files=[{2}], commit limit={3:N1}GB' -f $label, ($os.TotalVisibleMemorySize / 1MB), $pf, ($os.TotalVirtualMemorySize / 1MB))
+          }
+          Show-Mem 'before'
+          try {
+            $source = @'
+          using System;
+          using System.ComponentModel;
+          using System.Diagnostics;
+          using System.Runtime.InteropServices;
+          using System.Text;
+          using Microsoft.Win32.SafeHandles;
+
+          namespace CiPagefile {
+            class NativeMethods {
+              [StructLayout(LayoutKind.Sequential)] internal struct LUID { internal uint LowPart; internal uint HighPart; }
+              [StructLayout(LayoutKind.Sequential)] internal struct LUID_AND_ATTRIBUTES { internal LUID Luid; internal uint Attributes; }
+              [StructLayout(LayoutKind.Sequential)] internal struct TOKEN_PRIVILEGE { internal uint PrivilegeCount; internal LUID_AND_ATTRIBUTES Privilege; internal static readonly uint Size = (uint)Marshal.SizeOf(typeof(TOKEN_PRIVILEGE)); }
+              [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] internal struct UNICODE_STRING { internal ushort length; internal ushort maximumLength; internal string buffer; }
+
+              [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+              internal static extern bool LookupPrivilegeValueW(string lpSystemName, string lpName, out LUID luid);
+              [DllImport("advapi32.dll", SetLastError = true)]
+              internal static extern bool AdjustTokenPrivileges(SafeCloseHandle tokenHandle, bool disableAllPrivileges, ref TOKEN_PRIVILEGE newState, uint bufferLength, IntPtr previousState, out uint returnLength);
+              [DllImport("advapi32.dll", SetLastError = true)]
+              internal static extern bool OpenProcessToken(IntPtr processToken, int desiredAccess, out SafeCloseHandle tokenHandle);
+              [DllImport("ntdll.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+              internal static extern int NtCreatePagingFile(ref UNICODE_STRING pageFileName, ref long minimumSize, ref long maximumSize, uint flags);
+              [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+              internal static extern uint QueryDosDeviceW(string lpDeviceName, StringBuilder lpTargetPath, int ucchMax);
+            }
+
+            public sealed class SafeCloseHandle : SafeHandleZeroOrMinusOneIsInvalid {
+              [DllImport("kernel32.dll", SetLastError = true)]
+              static extern bool CloseHandle(IntPtr handle);
+              public SafeCloseHandle() : base(true) { }
+              protected override bool ReleaseHandle() { return CloseHandle(handle); }
+            }
+
+            public static class PageFile {
+              public static string Set(long minimumValue, long maximumValue, string deviceName) {
+                NativeMethods.LUID luid;
+                if (!NativeMethods.LookupPrivilegeValueW(null, "SeCreatePagefilePrivilege", out luid)) throw new Win32Exception(Marshal.GetLastWin32Error());
+                SafeCloseHandle token;
+                if (!NativeMethods.OpenProcessToken(Process.GetCurrentProcess().Handle, 0x0028, out token)) throw new Win32Exception(Marshal.GetLastWin32Error());
+                var state = new NativeMethods.TOKEN_PRIVILEGE { PrivilegeCount = 1 };
+                state.Privilege.Luid = luid;
+                state.Privilege.Attributes = 0x2;
+                uint ret;
+                if (!NativeMethods.AdjustTokenPrivileges(token, false, ref state, NativeMethods.TOKEN_PRIVILEGE.Size, IntPtr.Zero, out ret)) throw new Win32Exception(Marshal.GetLastWin32Error());
+                var target = new StringBuilder(260);
+                if (NativeMethods.QueryDosDeviceW(deviceName, target, target.Capacity) == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
+                string path = target.ToString() + "\\pagefile.sys";
+                var name = new NativeMethods.UNICODE_STRING { length = (ushort)(path.Length * 2), maximumLength = (ushort)((path.Length + 1) * 2), buffer = path };
+                long min = minimumValue, max = maximumValue;
+                int status = NativeMethods.NtCreatePagingFile(ref name, ref min, ref max, 0);
+                if (status != 0) throw new Win32Exception(Marshal.GetLastWin32Error(), "NtCreatePagingFile failed: 0x" + status.ToString("X8"));
+                return path;
+              }
+            }
+          }
+          '@
+            Add-Type -TypeDefinition $source -Language CSharp
+            $path = [CiPagefile.PageFile]::Set(16GB, 32GB, 'D:')
+            Write-Host "extra pagefile registered at $path (16 GB min / 32 GB max)"
+          } catch {
+            Write-Host ("pagefile expansion skipped: " + $_.Exception.Message)
+          }
+          Show-Mem 'after'
+          exit 0
 
       - name: Telegram Desktop build.
         run: |
