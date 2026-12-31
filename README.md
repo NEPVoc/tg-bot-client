@@ -9,11 +9,8 @@ A native Windows desktop client for **Telegram bot accounts** — sign in with a
 ![Bot token login](docs/v3/bot-token-login.png)
 *Bot token login screen.*
 
-![Main window with a fictional English demo conversation](docs/v3/main-chat-demo.png)
-*Main window with a fictional English demo conversation — names, avatars and messages are invented for this illustration.*
-
 ![TG Bot Preferences](docs/v3/tg-bot-preferences.png)
-*TG Bot Preferences over the same fictional English demo chat list — illustration, demo data only.*
+*TG Bot Preferences over an empty Telegram window.*
 
 | | v1.0.0 (legacy) | v2.0.0 (native) | **v3.0.0 (latest) — AyuGram Desktop base** |
 |---|---|---|---|
