@@ -7,8 +7,13 @@ A native Windows desktop client for **Telegram bot accounts** — sign in with a
 **TG Bot Client is built on [AyuGram Desktop](https://github.com/AyuGram/AyuGramDesktop)** (AyuGramDesktop 7.5.1, Qt 6.12, GPL-3.0), which is itself a fork of the original [Telegram Desktop](https://github.com/telegramdesktop/tdesktop). v3.0.0 is not a re-created look-alike: it is the original Telegram Desktop C++/Qt client with bot-account support added, released under **GPL-3.0** (see [Credits & license](#credits--license)).
 
 ![Bot token login](docs/v3/bot-token-login.png)
+*Bot token login screen.*
+
+![Main window with a fictional English demo conversation](docs/v3/main-chat-demo.png)
+*Main window with a fictional English demo conversation — names, avatars and messages are invented for this illustration.*
+
 ![TG Bot Preferences](docs/v3/tg-bot-preferences.png)
-![Telegram login screen with Log in as a bot](docs/v3/qr-intro.png)
+*TG Bot Preferences over the same fictional English demo chat list — illustration, demo data only.*
 
 | | v1.0.0 (legacy) | v2.0.0 (native) | **v3.0.0 (latest) — AyuGram Desktop base** |
 |---|---|---|---|
